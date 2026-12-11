@@ -194,6 +194,45 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   .row2{grid-template-columns:1fr}
   .card{padding:20px;border-radius:22px}
 }
+
+/* ---------- Print buttons ---------- */
+.print-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  font:500 11px 'DM Mono',monospace;color:var(--ss-green);background:rgba(57,224,122,.08);border:1px solid var(--ss-border);transition:var(--trans)}
+.print-btn:hover{background:rgba(57,224,122,.18);border-color:var(--ss-green);box-shadow:0 0 14px rgba(57,224,122,.2)}
+.day-head-right{display:flex;align-items:center;gap:10px}
+.week-print{background:transparent;color:var(--ss-green);border:1px solid var(--ss-green);box-shadow:none;margin-top:18px}
+.week-print:hover{background:rgba(57,224,122,.12);color:var(--ss-green)}
+
+/* ---------- Printable sheets (built in memory, never saved) ---------- */
+#print-root{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff!important}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block!important;color:#111;font-family:'Sora',Arial,sans-serif}
+  .pp-head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #1FA85A;padding-bottom:10px;margin-bottom:14px}
+  .pp-brand{display:flex;align-items:center;gap:10px}
+  .pp-brand img{width:38px;height:38px;border-radius:50%}
+  .pp-brand b{font-size:17px}
+  .pp-date{font:12px 'DM Mono',monospace;color:#555}
+  .pp-title{font-size:24px;font-weight:800;margin:0 0 4px}
+  .pp-sub{font-size:12px;color:#555;margin:0 0 14px}
+  .pp-name{border-bottom:1px solid #999;height:22px;margin-bottom:16px;font-size:11px;color:#777}
+  table.pp-t{width:100%;border-collapse:collapse;font-size:13px}
+  .pp-t th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#555;border-bottom:2px solid #1FA85A;padding:8px 6px}
+  .pp-t td{padding:11px 6px;border-bottom:1px solid #ddd;vertical-align:middle}
+  .pp-box{display:inline-block;width:15px;height:15px;border:1.5px solid #1FA85A;border-radius:4px;margin-right:6px}
+  .pp-pic{width:70px;height:46px;border:1px dashed #bbb;border-radius:6px}
+  .pp-notes{margin-top:22px;font-size:11px;color:#555}
+  .pp-line{border-bottom:1px solid #bbb;height:26px}
+  .pp-foot{margin-top:18px;font-size:10px;color:#888;text-align:center}
+  .pp-week{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pp-day{border:1.5px solid #1FA85A;border-radius:10px;padding:10px 12px;break-inside:avoid}
+  .pp-day h4{margin:0 0 6px;font-size:13px}
+  .pp-day h4 span{color:#1FA85A;font:700 10px 'DM Mono',monospace;margin-right:6px;text-transform:uppercase}
+  .pp-day li{font-size:11px;display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #ccc;list-style:none}
+  .pp-day ul{margin:0;padding:0}
+}
 </style>
 </head>
 <body>
@@ -396,12 +435,14 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
         <h3 class="card-title"><span class="ico">🗓️</span> Your weekly plan</h3>
         <div class="chart-wrap"><canvas id="w-chart" width="320" height="160"></canvas></div>
         <div id="w-days-container"></div>
+        <button class="calc-btn week-print" id="w-print-week">🖨️ Print full week (1 page)</button>
         <p class="plan-note" id="w-note"></p>
       </div>
     </div>
   </div>
 </main>
 
+<div id="print-root"></div>
 <div id="toast"></div>
 
 <!-- Your existing engines: DietEngine, HydrationEngine, WorkoutEngine -->
@@ -625,7 +666,71 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   const getWorkoutGoal = wireSegmented('w-goal-group');
   const getWorkoutLevel = wireSegmented('w-level-group');
 
+  // ---------- PRINT (in-memory only: nothing is saved or uploaded) ----------
+  let currentWorkoutPlan = null;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const todayStr = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const sheetHead = () => `
+    <div class="pp-head">
+      <div class="pp-brand"><img src="icon/icon-192.png" alt=""><b>ShuttleStepz</b></div>
+      <div class="pp-date">${todayStr()}</div>
+    </div>`;
+
+  function buildDaySheet(plan, day) {
+    const rows = day.exercises.map(ex => `
+      <tr>
+        <td><b>${esc(ex.name)}</b></td>
+        <td>${esc(ex.sets)} × ${esc(ex.reps)}</td>
+        <td>${Array.from({ length: Number(ex.sets) || 1 }, () => '<span class="pp-box"></span>').join('')}</td>
+        <td><div class="pp-pic"></div></td>
+      </tr>`).join('');
+    return `${sheetHead()}
+      <h1 class="pp-title">Day ${esc(day.day)} · ${esc(day.focus)}</h1>
+      <p class="pp-sub">Tick a box after every completed set. 🏸</p>
+      <div class="pp-name">Name</div>
+      <table class="pp-t">
+        <thead><tr><th>Exercise</th><th>Sets × Reps</th><th>Done</th><th>Form</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="pp-notes">Notes / rest time
+        <div class="pp-line"></div><div class="pp-line"></div><div class="pp-line"></div>
+      </div>
+      <div class="pp-foot">${esc(plan.note || '')}</div>`;
+  }
+
+  function buildWeekSheet(plan) {
+    const days = plan.weeklyPlan.map(day => `
+      <div class="pp-day">
+        <h4><span>Day ${esc(day.day)}</span>${esc(day.focus)}</h4>
+        <ul>${day.exercises.map(ex => `<li><span>${esc(ex.name)}</span><span>${esc(ex.sets)} × ${esc(ex.reps)}</span></li>`).join('')}</ul>
+      </div>`).join('');
+    return `${sheetHead()}
+      <h1 class="pp-title">My Weekly Training Plan</h1>
+      <p class="pp-sub">${plan.weeklyPlan.length} training days · stick it on the wall! 🔥</p>
+      <div class="pp-week">${days}</div>
+      <div class="pp-foot">${esc(plan.note || '')}</div>`;
+  }
+
+  function printHtml(html) {
+    const root = document.getElementById('print-root');
+    root.innerHTML = html;
+    const clear = () => { root.innerHTML = ''; window.removeEventListener('afterprint', clear); };
+    window.addEventListener('afterprint', clear);
+    setTimeout(() => window.print(), 80);
+  }
+
+  document.getElementById('w-days-container').addEventListener('click', (e) => {
+    const btn = e.target.closest('.print-btn');
+    if (!btn || !currentWorkoutPlan) return;
+    const day = currentWorkoutPlan.weeklyPlan.find(d => String(d.day) === btn.dataset.day);
+    if (day) printHtml(buildDaySheet(currentWorkoutPlan, day));
+  });
+  document.getElementById('w-print-week').addEventListener('click', () => {
+    if (currentWorkoutPlan) printHtml(buildWeekSheet(currentWorkoutPlan));
+  });
+
   function renderWorkoutResult(plan) {
+    currentWorkoutPlan = plan;
     const container = document.getElementById('w-days-container');
     container.innerHTML = '';
     plan.weeklyPlan.forEach(day => {
@@ -636,7 +741,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
         </div>`).join('');
       container.innerHTML += `
         <div class="day-card">
-          <div class="day-header"><span class="day-num">Day ${day.day}</span><span class="day-focus">${day.focus}</span></div>
+          <div class="day-header"><span class="day-num">Day ${day.day}</span><span class="day-head-right"><span class="day-focus">${day.focus}</span><button class="print-btn" data-day="${day.day}" title="Print this day">🖨️ Print</button></span></div>
           ${exercisesHtml}
         </div>`;
     });
