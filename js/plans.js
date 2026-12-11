@@ -1,11 +1,11 @@
 // plans.js — ShuttleStepz combined Diet + Hydration + Workout engines
 // Single-file bundle of DietEngine, HydrationEngine, WorkoutEngine.
-// Include with: <script src="plans.js"></script>
-// (replaces separate diet.js / hydration.js / workout.js includes)
+// Include with: <script src="js/plans.js"></script>
 
-// diet.js — ShuttleStepz Diet Engine
-// Exposes window.DietEngine.calculateDietPlan({ weightKg, heightCm, age, sex, trainingDaysPerWeek, goal })
-
+// ======================================================================
+// DIET ENGINE
+// window.DietEngine.calculateDietPlan({ weightKg, heightCm, age, sex, trainingDaysPerWeek, goal, sweatRate })
+// ======================================================================
 (function (global) {
   'use strict';
 
@@ -15,41 +15,44 @@
     return sex === 'female' ? base - 161 : base + 5;
   }
 
-  // Activity multiplier scaled to training days/week (badminton sessions)
+  // Activity multiplier scaled to training days/week
   function activityMultiplier(trainingDaysPerWeek) {
-    if (trainingDaysPerWeek <= 0) return 1.2;   // sedentary
-    if (trainingDaysPerWeek <= 2) return 1.375; // light
-    if (trainingDaysPerWeek <= 4) return 1.55;  // moderate
-    if (trainingDaysPerWeek <= 6) return 1.725; // high
-    return 1.9;                                 // very high (daily+)
+    if (trainingDaysPerWeek <= 0) return 1.2;
+    if (trainingDaysPerWeek <= 2) return 1.375;
+    if (trainingDaysPerWeek <= 4) return 1.55;
+    if (trainingDaysPerWeek <= 6) return 1.725;
+    return 1.9;
   }
 
-  // Calorie adjustment by goal
   function goalAdjustment(goal) {
     switch (goal) {
-      case 'lean': return 0.85;   // ~15% deficit
-      case 'gain': return 1.12;   // ~12% surplus
-      case 'maintain':
+      case 'lean': return 0.85;
+      case 'gain': return 1.12;
       default: return 1.0;
     }
   }
 
-  // Protein target (g/kg bodyweight) — athletes need more than sedentary RDA
   function proteinPerKg(goal) {
     switch (goal) {
-      case 'lean': return 2.0;   // higher protein preserves muscle in deficit
+      case 'lean': return 2.0;
       case 'gain': return 1.8;
-      case 'maintain':
       default: return 1.6;
     }
   }
 
-  // Fat target (g/kg bodyweight) — floor for hormone health
-  function fatPerKg() {
-    return 0.9;
+  function fatPerKg() { return 0.9; }
+
+  // Daily sodium guidance (mg) by sweat rate — general guidance only
+  function sodiumTargetMg(sweatRate) {
+    switch (sweatRate) {
+      case 'light': return 1800;
+      case 'heavy': return 3200;
+      case 'normal':
+      default: return 2300;
+    }
   }
 
-  function calculateDietPlan({ weightKg, heightCm, age, sex, trainingDaysPerWeek, goal }) {
+  function calculateDietPlan({ weightKg, heightCm, age, sex, trainingDaysPerWeek, goal, sweatRate }) {
     const bmr = calculateBMR({ weightKg, heightCm, age, sex });
     const tdee = bmr * activityMultiplier(trainingDaysPerWeek);
     const targetCalories = Math.round(tdee * goalAdjustment(goal));
@@ -57,81 +60,126 @@
     const proteinG = Math.round(weightKg * proteinPerKg(goal));
     const fatG = Math.round(weightKg * fatPerKg());
 
-    const proteinCal = proteinG * 4;
-    const fatCal = fatG * 9;
-    const remainingCal = Math.max(0, targetCalories - proteinCal - fatCal);
+    const remainingCal = Math.max(0, targetCalories - proteinG * 4 - fatG * 9);
     const carbG = Math.round(remainingCal / 4);
 
     return {
       targetCalories,
       bmr: Math.round(bmr),
       tdee: Math.round(tdee),
-      macros: { proteinG, carbG, fatG }
+      macros: { proteinG, carbG, fatG, sodiumMg: sodiumTargetMg(sweatRate) }
     };
   }
 
   global.DietEngine = { calculateDietPlan };
 })(window);
 
-// hydration.js — ShuttleStepz Hydration Engine
-// Exposes window.HydrationEngine.calculateHydrationPlan({ weightKg, durationMin, intensity, tempC })
-// Exposes window.HydrationEngine.HydrationReminder(plan, onReminder)
-
+// ======================================================================
+// HYDRATION ENGINE
+// window.HydrationEngine.calculateHydrationPlan({ weightKg, durationMin, intensity, tempC, sweatRate })
+// window.HydrationEngine.HydrationReminder(plan, onReminder)
+// ======================================================================
 (function (global) {
   'use strict';
 
-  // Estimated sweat/fluid loss rate in ml per hour, by intensity
   function sweatRateMlPerHour(intensity) {
     switch (intensity) {
       case 'light': return 400;
       case 'intense': return 900;
-      case 'moderate':
       default: return 650;
     }
   }
 
-  // Extra ml/hour added per degree above 28°C (heat stress bump)
+  // Personal sweat-rate multiplier
+  function sweatMultiplier(sweatRate) {
+    switch (sweatRate) {
+      case 'light': return 0.85;
+      case 'heavy': return 1.25;
+      default: return 1.0;
+    }
+  }
+
   function tempAdjustmentMlPerHour(tempC) {
     if (tempC === undefined || tempC === null || isNaN(tempC)) return 0;
     const excess = tempC - 28;
     if (excess <= 0) return 0;
-    return Math.round(excess * 15); // +15ml/hr per degree over 28°C
+    return Math.round(excess * 15);
   }
 
-  function calculateHydrationPlan({ weightKg, durationMin, intensity, tempC }) {
+  // Humid air slows sweat evaporation, so you lose more fluid for the same effort.
+  // Only applies once it is warm (>= 26°C) and humidity is above 60%.
+  function humidityAdjustmentMlPerHour(tempC, humidity) {
+    if (humidity === undefined || humidity === null || isNaN(humidity)) return 0;
+    if (tempC === undefined || tempC === null || isNaN(tempC) || tempC < 26) return 0;
+    const excess = humidity - 60;
+    if (excess <= 0) return 0;
+    return Math.round((excess / 10) * 25); // +25 ml/hr per 10% RH above 60%
+  }
+
+  function calculateHydrationPlan({ weightKg, durationMin, intensity, tempC, humidity, sweatRate }) {
     const hours = durationMin / 60;
-    const baseRate = sweatRateMlPerHour(intensity) + tempAdjustmentMlPerHour(tempC);
+    const heatMl = tempAdjustmentMlPerHour(tempC);
+    const humidMl = humidityAdjustmentMlPerHour(tempC, humidity);
+    const baseRate = (sweatRateMlPerHour(intensity) + heatMl + humidMl) * sweatMultiplier(sweatRate);
 
-    // During-session total loss estimate
     const duringTotalMl = Math.round(baseRate * hours);
+    const preMl = Math.round(weightKg * 5) + (tempC > 30 ? 150 : 0); // extra pre-load on hot days
 
-    // Pre-hydration: ~5ml/kg bodyweight, 2-3 hrs before
-    const preMl = Math.round(weightKg * 5);
-
-    // Interval for sipping during play (shorter for intense/hot sessions)
     let duringIntervalMin = 20;
     if (intensity === 'intense' || (tempC && tempC > 32)) duringIntervalMin = 15;
-    if (intensity === 'light') duringIntervalMin = 25;
+    if (intensity === 'light' && !(tempC && tempC > 32)) duringIntervalMin = 25;
 
     const numIntervals = Math.max(1, Math.round(durationMin / duringIntervalMin));
     const duringPerIntervalMl = Math.round(duringTotalMl / numIntervals);
-
-    // Post-session: replace 125% of estimated loss (accounts for ongoing sweat loss after stopping)
     const postMl = Math.round(duringTotalMl * 0.5);
-
     const totalMl = preMl + duringTotalMl + postMl;
 
+    // Human-readable weather note for the UI
+    let weatherNote = '';
+    if (tempC !== undefined && tempC !== null && !isNaN(tempC)) {
+      const hum = (humidity !== undefined && humidity !== null && !isNaN(humidity)) ? ` & ${Math.round(humidity)}% humidity` : '';
+      if (heatMl + humidMl > 0) {
+        weatherNote = `🌡️ ${Math.round(tempC)}°C${hum}: added about ${heatMl + humidMl} ml/hr and shorter sip gaps to cover the extra sweat loss.`;
+      } else if (tempC < 18) {
+        weatherNote = `❄️ ${Math.round(tempC)}°C${hum}: cool weather, so no heat adjustment needed. Keep sipping regularly, thirst is easy to miss in the cold.`;
+      } else {
+        weatherNote = `🌤️ ${Math.round(tempC)}°C${hum}: comfortable conditions, no heat adjustment needed.`;
+      }
+    }
+
     return {
-      totalMl,
-      preMl,
-      duringTotalMl,
-      duringPerIntervalMl,
-      duringIntervalMin,
-      postMl
+      totalMl, preMl, duringTotalMl, duringPerIntervalMl, duringIntervalMin, postMl,
+      tempC: (tempC === undefined || isNaN(tempC)) ? null : tempC,
+      humidity: (humidity === undefined || isNaN(humidity)) ? null : humidity,
+      heatAdjustMlPerHour: heatMl + humidMl,
+      weatherNote
     };
   }
 
-  // Fires a reminder callback every duringIntervalMin, with a sip amount message.
+  // Asks the browser for location, then fetches live weather (Open-Meteo: free, no API key).
+  // Your coordinates are used only for this one request and are never stored.
+  function getLocalWeather() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { reject(new Error('Location is not supported on this device')); return; }
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + latitude.toFixed(3) +
+                      '&longitude=' + longitude.toFixed(3) +
+                      '&current=temperature_2m,relative_humidity_2m&timezone=auto';
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Weather service unavailable');
+          const data = await res.json();
+          const c = data.current;
+          if (!c || c.temperature_2m === undefined) throw new Error('No weather data returned');
+          resolve({ tempC: Math.round(c.temperature_2m * 10) / 10, humidity: c.relative_humidity_2m });
+        } catch (e) { reject(e); }
+      }, (err) => {
+        reject(new Error(err && err.code === 1 ? 'Location permission was denied' : 'Could not get your location'));
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+    });
+  }
+
   function HydrationReminder(plan, onReminder) {
     this.plan = plan;
     this.onReminder = onReminder;
@@ -139,7 +187,7 @@
   }
 
   HydrationReminder.prototype.start = function () {
-    this.stop(); // clear any existing timer
+    this.stop();
     const intervalMs = this.plan.duringIntervalMin * 60 * 1000;
     this._timerId = setInterval(() => {
       this.onReminder(`💧 Drink ${this.plan.duringPerIntervalMl} ml now`);
@@ -147,131 +195,203 @@
   };
 
   HydrationReminder.prototype.stop = function () {
-    if (this._timerId) {
-      clearInterval(this._timerId);
-      this._timerId = null;
-    }
+    if (this._timerId) { clearInterval(this._timerId); this._timerId = null; }
   };
 
-  global.HydrationEngine = { calculateHydrationPlan, HydrationReminder };
+  global.HydrationEngine = { calculateHydrationPlan, HydrationReminder, getLocalWeather };
 })(window);
 
-// workout.js — ShuttleStepz Workout Engine
-// Exposes window.WorkoutEngine.generatePlan({ goal, daysPerWeek, level })
-
+// ======================================================================
+// WORKOUT ENGINE — 10 exercises per day (2 warm-up + 6 main + 2 cool-down)
+// window.WorkoutEngine.generatePlan({ goal, daysPerWeek, level })
+// ======================================================================
 (function (global) {
   'use strict';
 
-  // Sets/reps multiplier by level
+  // Sets for MAIN exercises by level
   const LEVEL_SCALE = {
-    beginner: { sets: 2, repsLabel: 'lower reps', mult: 0.8 },
-    intermediate: { sets: 3, repsLabel: 'standard reps', mult: 1.0 },
-    advanced: { sets: 4, repsLabel: 'higher reps', mult: 1.2 }
+    beginner:     { sets: 2, repsLabel: 'lower volume' },
+    intermediate: { sets: 3, repsLabel: 'standard volume' },
+    advanced:     { sets: 4, repsLabel: 'higher volume' }
   };
 
-  // Focus rotation per goal — cycles based on daysPerWeek
   const FOCUS_ROTATIONS = {
-    agility: ['Footwork & Court Speed', 'Reactive Agility', 'Lateral Power', 'Core & Balance', 'Recovery Mobility', 'Full Court Circuit'],
-    strength: ['Lower Body Power', 'Upper Body & Core', 'Explosive Strength', 'Posterior Chain', 'Active Recovery', 'Full Body Strength'],
+    agility:   ['Footwork & Court Speed', 'Reactive Agility', 'Lateral Power', 'Core & Balance', 'Recovery Mobility', 'Full Court Circuit'],
+    strength:  ['Lower Body Power', 'Upper Body & Core', 'Explosive Strength', 'Posterior Chain', 'Active Recovery', 'Full Body Strength'],
     endurance: ['Aerobic Base', 'Interval Conditioning', 'Match Endurance', 'Core Stability', 'Active Recovery', 'Long Court Sprints']
   };
 
-  // Exercise pools keyed by goal + focus type (footwork/strength/endurance/core/mobility)
-  const EXERCISE_LIBRARY = {
+  // Entry format: [name, reps-per-set, optionalFixedSets]
+  // Warm-ups (2 used per day, rotating) — always 1 set
+  const WARMUPS = [
+    ['Light jog on the spot', '3 min', 1],
+    ['Arm circles & shoulder rolls', '30s', 1],
+    ['Dynamic leg swings', '10 reps/side', 1],
+    ['High knees & butt kicks', '30s', 1],
+    ['Walking lunge with twist', '8 reps/side', 1],
+    ['Jumping jacks', '40s', 1]
+  ];
+
+  // Cool-downs (2 used per day, rotating) — always 1 set
+  const COOLDOWNS = [
+    ['Quad stretch', '30s/side', 1],
+    ['Hamstring stretch', '30s/side', 1],
+    ['Calf & Achilles stretch', '30s/side', 1],
+    ['Shoulder & triceps stretch', '30s/side', 1],
+    ['Hip flexor stretch', '30s/side', 1],
+    ['Deep breathing & walk-out', '2 min', 1]
+  ];
+
+  // 6 MAIN exercises per focus
+  const MAIN = {
     agility: {
       'Footwork & Court Speed': [
-        { name: 'Shadow badminton footwork', reps: '4 x 30s' },
-        { name: 'Six-corner court touches', reps: '5 rounds' },
-        { name: 'Split-step drills', reps: '3 x 20 reps' }
+        ['Shadow badminton footwork', '30s'],
+        ['Six-corner court touches', '6 corners'],
+        ['Split-step drills', '20 reps'],
+        ['Agility ladder: in-in-out-out', '2 passes'],
+        ['Lunge-and-recover to the net', '10 reps/side'],
+        ['Rear-court backpedal footwork', '20 m']
       ],
       'Reactive Agility': [
-        { name: 'Reaction ball drills', reps: '4 x 15 reps' },
-        { name: 'Mirror drills with partner', reps: '3 x 45s' },
-        { name: 'Cone reaction sprints', reps: '5 rounds' }
+        ['Reaction ball drills', '15 reps'],
+        ['Mirror drills with partner', '45s'],
+        ['Cone reaction sprints', '5 cones'],
+        ['Partner-call shadow footwork', '30s'],
+        ['Clap-signal reaction starts', '8 reps'],
+        ['Ball drop-and-catch', '10 reps']
       ],
       'Lateral Power': [
-        { name: 'Lateral bounds', reps: '3 x 10 reps/side' },
-        { name: 'Side shuffle with resistance band', reps: '3 x 20m' },
-        { name: 'Crossover step drills', reps: '3 x 15 reps' }
+        ['Lateral bounds', '10 reps/side'],
+        ['Side shuffle with resistance band', '20 m'],
+        ['Crossover step drills', '15 reps'],
+        ['Skater jumps', '12 reps'],
+        ['Lateral lunges', '10 reps/side'],
+        ['Curtsy lunges', '10 reps/side']
       ],
       'Core & Balance': [
-        { name: 'Single-leg balance reach', reps: '3 x 10 reps/side' },
-        { name: 'Plank with shoulder taps', reps: '3 x 20 taps' },
-        { name: 'Bosu ball squats', reps: '3 x 12 reps' }
+        ['Single-leg balance reach', '10 reps/side'],
+        ['Plank with shoulder taps', '20 taps'],
+        ['Bosu ball squats', '12 reps'],
+        ['Dead bugs', '12 reps/side'],
+        ['Side plank', '30s/side'],
+        ['Single-leg Romanian deadlift', '8 reps/side']
       ],
       'Recovery Mobility': [
-        { name: 'Hip flexor mobility flow', reps: '3 x 30s/side' },
-        { name: 'Ankle circles & calf stretch', reps: '2 x 30s/side' },
-        { name: 'Foam rolling — legs & back', reps: '10 min' }
+        ['Hip flexor mobility flow', '30s/side'],
+        ['Ankle circles & calf stretch', '30s/side'],
+        ['Foam rolling — legs', '2 min'],
+        ['Foam rolling — back', '2 min'],
+        ['90/90 hip rotations', '10 reps/side'],
+        ['Thoracic spine rotations', '10 reps/side']
       ],
       'Full Court Circuit': [
-        { name: 'Full-court shadow rally', reps: '5 x 40s' },
-        { name: 'Multi-shuttle feed footwork', reps: '4 rounds' },
-        { name: 'Star drill', reps: '4 rounds' }
+        ['Full-court shadow rally', '40s'],
+        ['Multi-shuttle feed footwork', '8 shuttles'],
+        ['Star drill', '5 points'],
+        ['Net-to-rear lunge sprints', '10 reps'],
+        ['Skipping rope', '60s'],
+        ['Burpees', '10 reps']
       ]
     },
     strength: {
       'Lower Body Power': [
-        { name: 'Barbell/bodyweight squats', reps: '4 x 8 reps' },
-        { name: 'Bulgarian split squats', reps: '3 x 10 reps/side' },
-        { name: 'Box jumps', reps: '4 x 6 reps' }
+        ['Barbell/bodyweight squats', '8 reps'],
+        ['Bulgarian split squats', '10 reps/side'],
+        ['Box jumps', '6 reps'],
+        ['Walking lunges', '12 reps/side'],
+        ['Standing calf raises', '15 reps'],
+        ['Wall sit', '40s']
       ],
       'Upper Body & Core': [
-        { name: 'Push-ups', reps: '3 x 12 reps' },
-        { name: 'Dumbbell rows', reps: '3 x 10 reps/side' },
-        { name: 'Plank hold', reps: '3 x 45s' }
+        ['Push-ups', '12 reps'],
+        ['Dumbbell rows', '10 reps/side'],
+        ['Plank hold', '45s'],
+        ['Overhead dumbbell press', '10 reps'],
+        ['Band pull-aparts', '15 reps'],
+        ['Wrist curls (racket strength)', '15 reps']
       ],
       'Explosive Strength': [
-        { name: 'Jump squats', reps: '4 x 8 reps' },
-        { name: 'Medicine ball slams', reps: '4 x 10 reps' },
-        { name: 'Broad jumps', reps: '3 x 6 reps' }
+        ['Jump squats', '8 reps'],
+        ['Medicine ball slams', '10 reps'],
+        ['Broad jumps', '6 reps'],
+        ['Medicine ball rotational throws', '8 reps/side'],
+        ['Tuck jumps', '8 reps'],
+        ['Plyometric push-ups', '6 reps']
       ],
       'Posterior Chain': [
-        { name: 'Romanian deadlifts', reps: '4 x 8 reps' },
-        { name: 'Glute bridges', reps: '3 x 15 reps' },
-        { name: 'Nordic hamstring curls', reps: '3 x 6 reps' }
+        ['Romanian deadlifts', '8 reps'],
+        ['Glute bridges', '15 reps'],
+        ['Nordic hamstring curls', '6 reps'],
+        ['Back extensions', '12 reps'],
+        ['Hip thrusts', '10 reps'],
+        ['Good mornings', '10 reps']
       ],
       'Active Recovery': [
-        { name: 'Light mobility circuit', reps: '15 min' },
-        { name: 'Banded shoulder work', reps: '2 x 15 reps' },
-        { name: 'Stretching — full body', reps: '10 min' }
+        ['Light mobility circuit', '5 min', 1],
+        ['Banded shoulder work', '15 reps'],
+        ['Cat-cow', '10 reps'],
+        ["World's greatest stretch", '6 reps/side'],
+        ['Banded side walks', '12 steps/side'],
+        ['Easy walk', '10 min', 1]
       ],
       'Full Body Strength': [
-        { name: 'Deadlifts', reps: '4 x 6 reps' },
-        { name: 'Overhead press', reps: '3 x 8 reps' },
-        { name: 'Weighted step-ups', reps: '3 x 10 reps/side' }
+        ['Deadlifts', '6 reps'],
+        ['Overhead press', '8 reps'],
+        ['Weighted step-ups', '10 reps/side'],
+        ['Pull-ups (or assisted)', '6 reps'],
+        ['Goblet squats', '10 reps'],
+        ["Farmer's carry", '30 m']
       ]
     },
     endurance: {
       'Aerobic Base': [
-        { name: 'Steady-state jog', reps: '25 min' },
-        { name: 'Skipping rope', reps: '4 x 3 min' },
-        { name: 'Cycling — moderate pace', reps: '20 min' }
+        ['Steady-state jog', '25 min', 1],
+        ['Skipping rope', '3 min'],
+        ['Cycling — moderate pace', '20 min', 1],
+        ['Rowing machine — steady', '10 min', 1],
+        ['Brisk incline walk', '10 min', 1],
+        ['Easy-pace shadow footwork', '5 min', 1]
       ],
       'Interval Conditioning': [
-        { name: 'Shuttle sprints', reps: '8 x 30s on/30s off' },
-        { name: 'Bike sprints', reps: '6 x 20s on/40s off' },
-        { name: 'Burpee intervals', reps: '5 x 45s' }
+        ['Shuttle sprints', '30s on / 30s off'],
+        ['Bike sprints', '20s on / 40s off'],
+        ['Burpee intervals', '45s'],
+        ['Mountain climber intervals', '30s'],
+        ['High-knee sprints', '30s'],
+        ['Jump squat intervals', '30s']
       ],
       'Match Endurance': [
-        { name: 'Simulated multi-game rally drills', reps: '3 x 15 min' },
-        { name: 'On-court conditioning circuit', reps: '4 rounds' },
-        { name: 'Continuous feed & clear drill', reps: '20 min' }
+        ['Simulated multi-game rally drills', '15 min'],
+        ['On-court conditioning circuit', '1 circuit'],
+        ['Continuous feed & clear drill', '5 min'],
+        ['Net-play & drop endurance', '3 min'],
+        ['Ladder + shadow footwork combo', '2 min'],
+        ['Doubles rotation drill', '4 min']
       ],
       'Core Stability': [
-        { name: 'Plank variations', reps: '3 x 40s' },
-        { name: 'Russian twists', reps: '3 x 20 reps' },
-        { name: 'Mountain climbers', reps: '3 x 30s' }
+        ['Plank variations', '40s'],
+        ['Russian twists', '20 reps'],
+        ['Mountain climbers', '30s'],
+        ['Hollow body hold', '25s'],
+        ['Bicycle crunches', '20 reps'],
+        ['Bird-dog', '10 reps/side']
       ],
       'Active Recovery': [
-        { name: 'Easy swim or walk', reps: '20 min' },
-        { name: 'Dynamic stretching flow', reps: '10 min' },
-        { name: 'Foam rolling', reps: '10 min' }
+        ['Easy swim or walk', '20 min', 1],
+        ['Dynamic stretching flow', '10 min', 1],
+        ['Foam rolling', '10 min', 1],
+        ["Child's pose", '60s'],
+        ['Seated hamstring stretch', '30s/side'],
+        ['Box breathing', '3 min', 1]
       ],
       'Long Court Sprints': [
-        { name: 'Repeated court-length sprints', reps: '10 x 20m' },
-        { name: 'Tempo runs', reps: '15 min' },
-        { name: 'Suicide runs', reps: '6 rounds' }
+        ['Repeated court-length sprints', '20 m'],
+        ['Tempo run', '15 min', 1],
+        ['Suicide runs', '1 run'],
+        ['Stair or hill sprints', '15s'],
+        ['Band-resisted sprints', '15 m'],
+        ['Recovery jog', '5 min', 1]
       ]
     }
   };
@@ -283,8 +403,9 @@
   };
 
   function generatePlan({ goal, daysPerWeek, level }) {
-    const rotation = FOCUS_ROTATIONS[goal] || FOCUS_ROTATIONS.agility;
-    const library = EXERCISE_LIBRARY[goal] || EXERCISE_LIBRARY.agility;
+    const g = MAIN[goal] ? goal : 'agility';
+    const rotation = FOCUS_ROTATIONS[g];
+    const library = MAIN[g];
     const scale = LEVEL_SCALE[level] || LEVEL_SCALE.intermediate;
 
     const days = Math.max(2, Math.min(6, Math.round(daysPerWeek)));
@@ -292,23 +413,30 @@
 
     for (let i = 0; i < days; i++) {
       const focus = rotation[i % rotation.length];
-      const pool = library[focus] || [];
 
-      const exercises = pool.map(ex => ({
-        name: ex.name,
-        sets: scale.sets,
-        reps: ex.reps
+      const warm = [WARMUPS[(i * 2) % WARMUPS.length], WARMUPS[(i * 2 + 1) % WARMUPS.length]];
+      const main = library[focus];
+      const cool = [COOLDOWNS[(i * 2) % COOLDOWNS.length], COOLDOWNS[(i * 2 + 1) % COOLDOWNS.length]];
+
+      const build = (list, phase) => list.map(([name, reps, fixedSets]) => ({
+        name,
+        sets: fixedSets || scale.sets,
+        reps,
+        phase
       }));
 
       weeklyPlan.push({
         day: i + 1,
         focus,
-        exercises
+        exercises: [
+          ...build(warm, 'Warm-up'),
+          ...build(main, 'Main'),
+          ...build(cool, 'Cool-down')
+        ]
       });
     }
 
-    const note = `${NOTES[goal] || NOTES.agility} Sets shown reflect ${level} level (${scale.repsLabel}).`;
-
+    const note = `${NOTES[g]} Sets shown reflect ${level} level (${scale.repsLabel}).`;
     return { weeklyPlan, note };
   }
 
