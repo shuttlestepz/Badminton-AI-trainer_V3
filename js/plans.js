@@ -1,6 +1,31 @@
-// plans.js — ShuttleStepz combined Diet + Hydration + Workout engines
-// Single-file bundle of DietEngine, HydrationEngine, WorkoutEngine.
-// Include with a script tag pointing to js/plans.js
+/* ============================================================
+   ShuttleStepz — js/plans.js  (ES module)
+   Everything for the Plans page in ONE file:
+
+     PART 1 · Engines   → window.DietEngine / HydrationEngine / WorkoutEngine
+     PART 2 · Extras    → exports used by plans.html:
+                          workout log (check-offs, streak, XP), push reminders,
+                          AI coach tips, share links, friends, units
+
+   Load it in plans.html as a module script (type="module", src="js/plans.js")
+   and read the extras with:  import * as X from './js/plans.js'
+
+   Firestore paths used:
+     users/{uid}/meta/workout_log   → check-offs, streak, XP-awarded flags
+     planReminders/{uid}            → push reminder preferences
+   ============================================================ */
+
+import DB from './database.js'
+import { getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'
+
+const db = getFirestore(getApp());
+
+/* ============================================================
+   PART 1 · ENGINES (Diet + Hydration + Workout)
+   ============================================================ */
 
 // ======================================================================
 // DIET ENGINE
@@ -116,7 +141,7 @@
     return Math.round((excess / 10) * 25); // +25 ml/hr per 10% RH above 60%
   }
 
-  function calculateHydrationPlan({ weightKg, durationMin, intensity, tempC, humidity, sweatRate }) {
+  function calculateHydrationPlan({ weightKg, durationMin, intensity, tempC, humidity, sweatRate, tempUnit }) {
     const hours = durationMin / 60;
     const heatMl = tempAdjustmentMlPerHour(tempC);
     const humidMl = humidityAdjustmentMlPerHour(tempC, humidity);
@@ -136,14 +161,15 @@
 
     // Human-readable weather note for the UI
     let weatherNote = '';
+    const fmtT = (c) => tempUnit === 'F' ? Math.round(c * 9 / 5 + 32) + '°F' : Math.round(c) + '°C';
     if (tempC !== undefined && tempC !== null && !isNaN(tempC)) {
       const hum = (humidity !== undefined && humidity !== null && !isNaN(humidity)) ? ` & ${Math.round(humidity)}% humidity` : '';
       if (heatMl + humidMl > 0) {
-        weatherNote = `🌡️ ${Math.round(tempC)}°C${hum}: added about ${heatMl + humidMl} ml/hr and shorter sip gaps to cover the extra sweat loss.`;
+        weatherNote = `🌡️ ${fmtT(tempC)}${hum}: added about ${heatMl + humidMl} ml/hr and shorter sip gaps to cover the extra sweat loss.`;
       } else if (tempC < 18) {
-        weatherNote = `❄️ ${Math.round(tempC)}°C${hum}: cool weather, so no heat adjustment needed. Keep sipping regularly, thirst is easy to miss in the cold.`;
+        weatherNote = `❄️ ${fmtT(tempC)}${hum}: cool weather, so no heat adjustment needed. Keep sipping regularly, thirst is easy to miss in the cold.`;
       } else {
-        weatherNote = `🌤️ ${Math.round(tempC)}°C${hum}: comfortable conditions, no heat adjustment needed.`;
+        weatherNote = `🌤️ ${fmtT(tempC)}${hum}: comfortable conditions, no heat adjustment needed.`;
       }
     }
 
@@ -697,9 +723,291 @@
     return {
       weeklyPlan, note, schedule,
       progression: progressionPlan(g, level),
-      options: { equipment: noEq ? 'none' : 'any', lowImpact: !!lowImpact, weakSpot: weakSpot || 'none' }
+      options: { goal: g, level: level || 'intermediate', days, equipment: noEq ? 'none' : 'any', lowImpact: !!lowImpact, weakSpot: weakSpot || 'none' }
     };
   }
 
-  global.WorkoutEngine = { generatePlan };
+  // ---------- MATCH-DAY MODE ----------
+  // when: 'today' | 'tomorrow' | 'in2'. weightKg is optional (adds exact fluid amounts).
+  function generateMatchPlan({ when, weightKg }) {
+    const w = Number(weightKg) > 0 ? Number(weightKg) : null;
+    const ml = (perKg) => Math.round((w * perKg) / 10) * 10;
+    const preFluid = w ? `${ml(5)}–${ml(7)} ml` : '5–7 ml per kg of body weight';
+    const sip = '150–250 ml';
+
+    const stepIn2 = {
+      when: 'In 2 days', icon: '🎯', title: 'Sharpen (light session, 25 min)',
+      items: [
+        'Shadow footwork at match pace: 3 × 30 s, full rest between',
+        'Split-step timing: 2 × 15 reps',
+        '5 min easy mobility (hips, calves, shoulders)',
+        'No heavy legs or new drills, you should finish fresh ✅',
+        'Normal balanced meals with a carb source at each (rice, roti, oats)',
+        'Sleep 7–9 hours 😴'
+      ]
+    };
+    const stepTomorrow = {
+      when: 'Day before', icon: '🍚', title: 'Prime & fuel',
+      items: [
+        '15–20 min easy shadow footwork + stretching, keep it short',
+        'Carb-rich meals all day: rice, roti, pasta, potatoes, banana. Nothing new or very spicy',
+        'Drink steadily all day. Aim for pale-straw urine 💧',
+        'Pack your bag tonight: racket, spare grip, shoes, 2 shirts, towel, water bottle, electrolyte, banana 🎒',
+        'In bed early: aim for 8+ hours 😴'
+      ]
+    };
+    const stepsMatch = [
+      { when: '3–4 h before', icon: '🍳', title: 'Breakfast / main meal',
+        items: ['Carb-rich, low in fat and fibre: idli, oats, toast + egg, banana', `Drink ${preFluid} with it`, 'Skip anything unfamiliar'] },
+      { when: '2–3 h before', icon: '💧', title: 'Top up fluids',
+        items: ['Sip water steadily, pale urine is the goal', 'If you are hungry: a small snack such as a banana or dates'] },
+      { when: '45–60 min before', icon: '🔥', title: '15-min activation warm-up',
+        items: ['Do the warm-up routine below', `Sip ${sip} before you step on court`] },
+      { when: 'During the match', icon: '🏸', title: 'Stay fuelled',
+        items: [`Sip ${sip} at every changeover and between games`, 'Interval snack: banana, dates or an energy gel', 'Hot or long day? Use electrolytes (lemon-salt water or ORS) 🧂', 'Dry off, stay in shade and keep legs moving between matches'] },
+      { when: 'Within 30 min after', icon: '🥛', title: 'Recover',
+        items: ['Fluids + carbs + protein: milk, curd rice, eggs, paneer wrap or a shake', '5–8 min light stretching', 'Relax and sleep well, you earned it 🎉'] }
+    ];
+
+    let steps = [];
+    if (when === 'in2') steps = [stepIn2, stepTomorrow];
+    else if (when === 'tomorrow') steps = [stepTomorrow];
+    steps = steps.concat([{ when: 'Match day', icon: '🏟️', title: 'Game-day timeline', sub: stepsMatch }]);
+
+    return {
+      title: when === 'today' ? 'Match day is TODAY! 🏟️' : when === 'tomorrow' ? 'Match tomorrow: get ready! 🏟️' : 'Match in 2 days: let\'s prep! 🏟️',
+      steps,
+      warmup: [
+        { name: 'Light jog or marching', reps: '3 min' },
+        { name: 'Arm circles & shoulder rolls', reps: '30s' },
+        { name: 'Dynamic leg swings', reps: '10 reps/side' },
+        { name: 'Walking lunge with twist', reps: '8 reps/side' },
+        { name: 'Easy shadow footwork, 4 corners', reps: '2 × 30s' },
+        { name: 'Split-step timing', reps: '15 reps' },
+        { name: 'Half-speed practice swings', reps: '20 reps' },
+        { name: 'Two short bursts to the net', reps: '4 reps' }
+      ],
+      checklist: ['Racket + spare grip', 'Court shoes + socks', '2 shirts + towel', 'Water bottle + electrolyte', 'Banana / dates / snack', 'ID, entry details and a charged phone'],
+      note: 'General guidance, not medical or dietitian advice. Practise your match-day food and drinks in training first, never try something new on the day.'
+    };
+  }
+
+  global.WorkoutEngine = { generatePlan, generateMatchPlan };
 })(window);
+
+/* ============================================================
+   PART 2 · EXTRAS (log, reminders, coach tips, sharing, units)
+   ============================================================ */
+
+/* 🔑 Paste your Web Push VAPID PUBLIC key here (same one your existing push code uses).
+   Only needed if the browser has no push subscription yet. */
+export const VAPID_PUBLIC_KEY = ''
+
+function uid() {
+  const u = DB.getCurrentUser()
+  if (!u) throw new Error('Not signed in')
+  return u.uid
+}
+
+/* ── Dates ─────────────────────────────────────────────────── */
+const pad = n => String(n).padStart(2, '0')
+export const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+// Monday of the week containing d
+export function weekKey(d = new Date()) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const dow = (x.getDay() + 6) % 7 // Mon = 0
+  x.setDate(x.getDate() - dow)
+  return dateKey(x)
+}
+
+export function dayDiff(a, b) {
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number)
+  const da = new Date(pa[0], pa[1] - 1, pa[2]), dbb = new Date(pb[0], pb[1] - 1, pb[2])
+  return Math.round((da - dbb) / 86400000)
+}
+
+/* ── Workout log (check-offs, streak) ──────────────────────── */
+const EMPTY_LOG = () => ({ weeks: {}, streak: 0, bestStreak: 0, lastDone: null, totalDaysDone: 0 })
+
+export async function getWorkoutLog() {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid(), 'meta', 'workout_log'))
+    return snap.exists() ? { ...EMPTY_LOG(), ...snap.data() } : EMPTY_LOG()
+  } catch (e) {
+    console.warn('[workout_log] read failed', e.message)
+    return EMPTY_LOG()
+  }
+}
+
+export async function saveWorkoutLog(log) {
+  // keep only the last 8 weeks so the document stays small
+  const keys = Object.keys(log.weeks || {}).sort()
+  while (keys.length > 8) delete log.weeks[keys.shift()]
+  await setDoc(doc(db, 'users', uid(), 'meta', 'workout_log'), { ...log, updatedAt: serverTimestamp() })
+}
+
+// Streak is "alive" if the last workout was today, yesterday, or the day before (one rest day allowed)
+export function liveStreak(log) {
+  if (!log.lastDone) return 0
+  return dayDiff(dateKey(), log.lastDone) <= 2 ? (log.streak || 0) : 0
+}
+
+export function daysDoneThisWeek(log) {
+  const w = log.weeks?.[weekKey()]
+  if (!w || !w.days) return 0
+  return Object.values(w.days).filter(d => d.completedOn).length
+}
+
+// XP for finishing a workout day: 40 base + 5 per streak day (streak capped at 7)
+export const xpForDay = (streak) => 40 + Math.min(streak, 7) * 5
+
+/* ── Push reminders ────────────────────────────────────────── */
+function urlBase64ToUint8Array(base64) {
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4)
+  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)))
+}
+
+export async function getReminderPrefs() {
+  try {
+    const snap = await getDoc(doc(db, 'planReminders', uid()))
+    return snap.exists() ? snap.data() : null
+  } catch (e) { console.warn('[reminders] read failed', e.message); return null }
+}
+
+export async function saveReminderPrefs(prefs) {
+  await setDoc(doc(db, 'planReminders', uid()), {
+    ...prefs,
+    uid: uid(),
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    updatedAt: serverTimestamp(),
+  }, { merge: true })
+}
+
+// Returns { ok:true } or { ok:false, reason }
+export async function enablePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return { ok: false, reason: 'unsupported' }
+  }
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') return { ok: false, reason: 'denied' }
+
+  const reg = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise(r => setTimeout(() => r(null), 4000)),
+  ])
+  if (!reg) return { ok: false, reason: 'no-sw' }
+
+  let sub = await reg.pushManager.getSubscription()
+  if (!sub) {
+    if (!VAPID_PUBLIC_KEY) return { ok: false, reason: 'no-vapid' }
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    })
+  }
+  await DB.savePushSubscription(sub)
+  return { ok: true }
+}
+
+/* ── AI coach tips (from database.js getAITips) ────────────── */
+export async function getCoachTips() {
+  try {
+    const tips = await DB.getAITips()
+    return tips ? extractTipList(tips) : []
+  } catch (e) { console.warn('[ai tips] failed', e.message); return [] }
+}
+
+// The tips object shape isn't fixed, so pull readable sentences out of it safely
+export function extractTipList(tips) {
+  const out = []
+  const skip = /updated|created|timestamp|time|date|uid|id$/i
+  const textKeys = ['tip', 'text', 'message', 'advice', 'summary', 'title', 'description']
+  const walk = (v) => {
+    if (out.length >= 5 || v == null) return
+    if (typeof v === 'string') { const t = v.trim(); if (t.length > 12) out.push(t); return }
+    if (Array.isArray(v)) { v.forEach(walk); return }
+    if (typeof v === 'object') {
+      const hit = textKeys.find(k => typeof v[k] === 'string' && v[k].trim().length > 8)
+      if (hit) { out.push(v[hit].trim()); return }
+      Object.entries(v).forEach(([k, x]) => { if (!skip.test(k)) walk(x) })
+    }
+  }
+  walk(tips)
+  return out
+}
+
+export function guessWeakSpot(text) {
+  const t = String(text || '').toLowerCase()
+  if (/react/.test(t)) return 'reaction'
+  if (/split/.test(t)) return 'splitstep'
+  if (/foot|movement|speed|agil|court cover|recover/.test(t)) return 'footwork'
+  if (/techni|stroke|swing|smash|clear|drop|serve|form|consisten/.test(t)) return 'technique'
+  return null
+}
+
+/* ── Share a plan ──────────────────────────────────────────── */
+export function buildShareLink(o) {
+  const url = new URL('plans.html', location.href)
+  url.search = ''
+  url.hash = ''
+  url.searchParams.set('plan', [o.goal, o.days, o.level, o.equipment, o.lowImpact ? 1 : 0, o.weakSpot].join(','))
+  return url.toString()
+}
+
+export function parseShareParam() {
+  const p = new URLSearchParams(location.search).get('plan')
+  if (!p) return null
+  const [goal, days, level, equipment, impact, weak] = p.split(',')
+  const okGoal = ['agility', 'strength', 'endurance'].includes(goal)
+  if (!okGoal) return null
+  return {
+    goal,
+    daysPerWeek: Math.max(2, Math.min(6, parseInt(days, 10) || 4)),
+    level: ['beginner', 'intermediate', 'advanced'].includes(level) ? level : 'intermediate',
+    equipment: equipment === 'none' ? 'none' : 'any',
+    lowImpact: impact === '1',
+    weakSpot: ['reaction', 'splitstep', 'footwork', 'technique'].includes(weak) ? weak : 'none',
+  }
+}
+
+export function buildShareText(plan, link) {
+  const o = plan.options || {}
+  const lines = [`🏸 My ShuttleStepz training plan`, `${(o.goal || 'agility').toUpperCase()} · ${plan.weeklyPlan.length} days/week · ${o.level || ''}`.trim(), '']
+  ;(plan.schedule || []).forEach(c => {
+    lines.push(c.type === 'train' ? `${c.dow}: Day ${c.day} · ${c.focus}` : `${c.dow}: Rest 😴`)
+  })
+  lines.push('', `Open it in your Plans page 👉 ${link}`)
+  return lines.join('\n')
+}
+
+// Resolves with the current friends list (profiles come from the leaderboard collection)
+export function getFriendsOnce() {
+  return new Promise((resolve, reject) => {
+    let unsub = null, done = false
+    const timer = setTimeout(() => { if (!done) { done = true; if (unsub) unsub(); resolve([]) } }, 6000)
+    try {
+      unsub = DB.listenFriends((friends) => {
+        if (done) return
+        done = true; clearTimeout(timer)
+        setTimeout(() => { try { unsub && unsub() } catch (e) {} }, 0)
+        resolve(friends)
+      })
+    } catch (e) { clearTimeout(timer); reject(e) }
+  })
+}
+
+export const sendChatMessage = (friendUid, text) => DB.sendMessage(friendUid, text)
+
+/* ── Units (kg/lb, °C/°F) ──────────────────────────────────── */
+export const KG_PER_LB = 0.45359237
+export const loadUnits = () => {
+  try { return { mass: 'kg', temp: 'C', ...JSON.parse(localStorage.getItem('ss_units') || '{}') } }
+  catch (e) { return { mass: 'kg', temp: 'C' } }
+}
+export const saveUnits = (u) => { try { localStorage.setItem('ss_units', JSON.stringify(u)) } catch (e) {} }
+export const toKg = (v, mass) => mass === 'lb' ? v * KG_PER_LB : v
+export const fromKg = (kg, mass) => mass === 'lb' ? kg / KG_PER_LB : kg
+export const toC = (v, temp) => temp === 'F' ? (v - 32) * 5 / 9 : v
+export const fromC = (c, temp) => temp === 'F' ? c * 9 / 5 + 32 : c
