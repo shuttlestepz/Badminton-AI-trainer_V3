@@ -195,6 +195,40 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   .card{padding:20px;border-radius:22px}
 }
 
+/* ---------- Workout extras ---------- */
+.day-meta{font:400 11.5px 'DM Mono',monospace;color:var(--ss-muted);margin:-2px 0 10px;line-height:1.6}
+.ex-sub{display:block;font:400 10.5px 'DM Mono',monospace;color:var(--ss-dim);margin-top:2px}
+.chip-weak{font:500 10px 'DM Mono',monospace;color:var(--ss-green);background:rgba(57,224,122,.1);border:1px solid var(--ss-border);padding:1px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+.swap-btn{all:unset;cursor:pointer;margin-left:10px;width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;
+  border:1px solid var(--ss-border);font-size:13px;transition:var(--trans)}
+.swap-btn:hover{border-color:var(--ss-green);background:rgba(57,224,122,.12);box-shadow:0 0 14px rgba(57,224,122,.2)}
+.sched{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}
+.sched-cell{text-align:center;padding:9px 2px;border-radius:14px;border:1px solid var(--ss-border);background:var(--ss-field)}
+.sched-cell small{display:block;font:500 9.5px 'DM Mono',monospace;color:var(--ss-muted);text-transform:uppercase;margin-bottom:3px}
+.sched-cell b{font-size:12px}
+.sched-cell.train{background:rgba(57,224,122,.14);border-color:var(--ss-green);box-shadow:0 0 14px rgba(57,224,122,.15)}
+.sched-cell.train b{color:var(--ss-green)}
+.sched-cell.rest b{color:var(--ss-dim);font-weight:500}
+.prog{margin-top:18px;padding:16px;border-radius:20px;border:1px solid var(--ss-border);background:var(--ss-field)}
+.prog h4{margin:0 0 10px;font-size:14px}
+.prog-row{display:flex;gap:12px;padding:8px 0;border-top:1px solid rgba(57,224,122,.08);font-size:12.5px;line-height:1.5}
+.prog-row:first-of-type{border-top:none}
+.prog-row b{flex:0 0 92px;color:var(--ss-green);font:700 11px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.prog-row span{color:#D5DDD7}
+.rest-tip{font-size:12px;color:var(--ss-muted);margin:10px 0 0;line-height:1.55}
+.electro{margin:4px 0 14px;padding:16px;border-radius:20px;border:1px solid var(--ss-border-2);background:rgba(57,224,122,.06)}
+.electro h4{margin:0 0 6px;font-size:15px}
+.electro-head{margin:0 0 12px;font-size:13.5px;font-weight:600}
+.electro-stats{display:flex;gap:10px;margin-bottom:12px}
+.electro-stats div{flex:1;text-align:center;padding:10px;border-radius:14px;background:var(--ss-field);border:1px solid var(--ss-border)}
+.electro-stats b{display:block;font:800 22px 'DM Mono',monospace;color:var(--ss-green)}
+.electro-stats span{font:400 10.5px 'DM Mono',monospace;color:var(--ss-muted)}
+.electro ul{margin:0 0 10px;padding-left:18px;font-size:12.5px;line-height:1.65;color:#D5DDD7}
+.electro details{margin-bottom:8px;font-size:12.5px}
+.electro summary{cursor:pointer;color:var(--ss-green);font-weight:600;margin-bottom:6px}
+.electro .caution{margin:6px 0 0;font-size:11.5px;color:var(--ss-muted);line-height:1.55}
+@media(max-width:520px){.sched{gap:4px}.sched-cell b{font-size:11px}.prog-row{flex-direction:column;gap:2px}}
+
 /* ---------- Location / weather ---------- */
 .temp-row{display:flex;gap:10px;align-items:stretch}
 .temp-row input{flex:1;min-width:0}
@@ -258,6 +292,20 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   .pp-line{border-bottom:1px solid #B5C4BA;height:24px}
   .pp-foot{margin-top:12px;font-size:9.5px;color:#7B8A80;text-align:center;line-height:1.5}
   .pp-fixed{position:fixed;left:0;right:0;bottom:-8mm;display:flex;justify-content:space-between;font:500 8.5px 'DM Mono',monospace;color:#8A978F;border-top:1px solid #D6EADD;padding-top:4px}
+
+  .pp-t .rs{width:48px;font:500 10.5px 'DM Mono',monospace;color:#5A6B60;text-align:center}
+  .pp-sched{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px}
+  .pp-sc{border:1px solid #BFE9D0;border-radius:7px;padding:4px 0;text-align:center}
+  .pp-sc small{display:block;font:500 8px 'DM Mono',monospace;color:#5A6B60;text-transform:uppercase}
+  .pp-sc b{font-size:11px}
+  .pp-sc.train{background:#1FA85A;border-color:#1FA85A;color:#fff}
+  .pp-sc.train small{color:#E8FFF0}
+  .pp-sc.rest b{color:#8A978F;font-weight:500}
+  .pp-prog{margin-top:6px;border:1.5px solid #1FA85A;border-radius:8px;padding:8px 10px;break-inside:avoid}
+  .pp-prog h4{margin:0 0 5px;font-size:11.5px;color:#1FA85A}
+  .pp-prog div{font-size:9.5px;display:flex;gap:8px;padding:2px 0;border-bottom:1px dotted #ccc}
+  .pp-prog div:last-child{border-bottom:none}
+  .pp-prog b{width:84px;flex-shrink:0}
 
   /* week sheet: one compact table per day, 3 days per page */
   .pp-wday{break-inside:avoid;page-break-inside:avoid;margin-bottom:11px}
@@ -439,6 +487,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
         <div class="stage"><div class="stage-label">🕑 Pre-session<span class="when">2–3 hrs before</span></div><div class="stage-value" id="h-pre-ml">—</div></div>
         <div class="stage"><div class="stage-label">🏸 During session<span class="when" id="h-during-when">every 20 min</span></div><div class="stage-value" id="h-during-ml">—</div></div>
         <div class="stage"><div class="stage-label">🎉 Post-session<span class="when">within 30 min after</span></div><div class="stage-value" id="h-post-ml">—</div></div>
+        <div class="electro" id="h-electro" style="display:none"></div>
         <p class="weather-note" id="h-weather-note" style="display:none"></p>
         <div class="reminder-toggle"><span>🔔 Remind me during my next session</span><div class="switch" id="h-reminder-switch"></div></div>
       </div>
@@ -471,6 +520,32 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
             <button data-value="advanced">Advanced</button>
           </div>
         </div>
+        <div class="field">
+          <label>🎯 Weak spot to work on (optional)</label>
+          <div class="segmented" id="w-weak-group">
+            <button data-value="none" class="active">None</button>
+            <button data-value="reaction">Reaction</button>
+            <button data-value="splitstep">Split step</button>
+            <button data-value="footwork">Footwork</button>
+            <button data-value="technique">Technique</button>
+          </div>
+          <p class="field-hint">Swaps 2 drills a day for ones that target it.</p>
+        </div>
+        <div class="field">
+          <label>🧰 Equipment</label>
+          <div class="segmented" id="w-equip-group">
+            <button data-value="any" class="active">Any gear</button>
+            <button data-value="none">No equipment</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>🦵 Joint-friendly mode</label>
+          <div class="segmented" id="w-impact-group">
+            <button data-value="normal" class="active">Normal</button>
+            <button data-value="low">Low-impact</button>
+          </div>
+          <p class="field-hint">Swaps jumps, sprints and deep lunges for knee/ankle-friendly versions.</p>
+        </div>
         <button class="calc-btn" id="w-calc-btn">🚀 Build my workout plan</button>
       </div>
 
@@ -479,7 +554,9 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
       <div class="card result-card" id="w-result">
         <h3 class="card-title"><span class="ico">🗓️</span> Your weekly plan</h3>
         <div class="chart-wrap"><canvas id="w-chart" width="320" height="160"></canvas></div>
+        <div id="w-schedule"></div>
         <div id="w-days-container"></div>
+        <div id="w-progression"></div>
         <button class="calc-btn week-print" id="w-print-week">🖨️ Print full week (1 page)</button>
         <p class="plan-note" id="w-note"></p>
       </div>
@@ -682,6 +759,18 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     dropFill.setAttribute('y', 110 - fillHeight);
     dropFill.setAttribute('height', fillHeight);
 
+    const eb = document.getElementById('h-electro');
+    const ge = plan.electrolytes;
+    if (ge) {
+      eb.style.display = 'block';
+      eb.innerHTML = `<h4>🧂 Electrolytes</h4><p class="electro-head">${esc(ge.headline)}</p>` +
+        (ge.needed ? `<div class="electro-stats"><div><b>${ge.sodiumMgPerHour}</b><span>mg sodium / hour</span></div><div><b>${ge.sodiumTotalMg}</b><span>mg this session</span></div></div>` : '') +
+        `<ul>${ge.options.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` +
+        `<details><summary>🚨 Warning signs to watch for</summary><ul>${ge.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` +
+        (ge.caution ? `<p class="caution">⚠️ ${esc(ge.caution)}</p>` : '') +
+        `<p class="caution">General guidance, not medical advice.</p>`;
+    } else { eb.style.display = 'none'; }
+
     const wn = document.getElementById('h-weather-note');
     wn.textContent = plan.weatherNote || '';
     wn.style.display = plan.weatherNote ? 'block' : 'none';
@@ -737,6 +826,9 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   // ---------- WORKOUT ----------
   const getWorkoutGoal = wireSegmented('w-goal-group');
   const getWorkoutLevel = wireSegmented('w-level-group');
+  const getWorkoutWeak = wireSegmented('w-weak-group');
+  const getWorkoutEquip = wireSegmented('w-equip-group');
+  const getWorkoutImpact = wireSegmented('w-impact-group');
 
   // ---------- ALL exercises of a day (collects every exercise list on the day) ----------
   function getDayExercises(day) {
@@ -764,25 +856,28 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   function buildDaySheet(plan, day) {
     const list = getDayExercises(day);
     const totalSets = list.reduce((a, ex) => a + (Number(ex.sets) || 0), 0);
+    const gear = (day.equipmentList && day.equipmentList.length) ? day.equipmentList.join(', ') : 'None';
     const rows = list.map((ex, i) => `
       <tr>
         <td class="n">${i + 1}</td>
         <td><b>${esc(ex.name)}</b></td>
         <td class="sr">${esc(ex.sets)} × ${esc(ex.reps)}</td>
+        <td class="rs">${ex.restSec ? esc(ex.restSec) + 's' : '—'}</td>
         <td class="dn">${boxes(ex.sets)}</td>
         <td class="nt"><i></i></td>
       </tr>`).join('');
     return `${sheetHead()}
       <h1 class="pp-title">Day ${esc(day.day)} · <span>${esc(day.focus)}</span></h1>
-      <p class="pp-sub">Tick a box after every completed set. Rest 45–60 s between sets. 💪</p>
+      <p class="pp-sub">Tick a box after every completed set and rest as shown between sets. 💪</p>
       <div class="pp-meta">
         <div class="pp-chip"><small>Exercises</small><b>${list.length}</b></div>
         <div class="pp-chip"><small>Total sets</small><b>${totalSets}</b></div>
-        <div class="pp-chip"><small>Goal</small><b>${esc(day.focus)}</b></div>
+        <div class="pp-chip"><small>Est. time</small><b>${day.durationMin ? '~' + esc(day.durationMin) + ' min' : '—'}</b></div>
+        <div class="pp-chip"><small>Equipment</small><b style="font-size:11px">${esc(gear)}</b></div>
       </div>
       <div class="pp-name">Name <i></i> Date <i></i></div>
       <table class="pp-t">
-        <thead><tr><th style="text-align:center">#</th><th>Exercise</th><th>Sets × Reps</th><th>Done</th><th>Notes</th></tr></thead>
+        <thead><tr><th style="text-align:center">#</th><th>Exercise</th><th>Sets × Reps</th><th style="text-align:center">Rest</th><th>Done</th><th>Notes</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <div class="pp-notes">Session notes
@@ -794,21 +889,32 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
 
   function buildWeekSheet(plan) {
     const n = plan.weeklyPlan.length;
+    const strip = (plan.schedule && plan.schedule.length) ? `
+      <div class="pp-sched">${plan.schedule.map(c => `
+        <div class="pp-sc ${c.type}"><small>${esc(c.dow)}</small><b>${c.type === 'train' ? 'Day ' + esc(c.day) : 'Rest'}</b></div>`).join('')}
+      </div>` : '';
     const days = plan.weeklyPlan.map((day, i) => {
       const list = getDayExercises(day);
       const rows = list.map((ex, j) => `
         <tr><td class="n">${j + 1}</td><td>${esc(ex.name)}</td><td class="sr">${esc(ex.sets)} × ${esc(ex.reps)}</td><td class="dn"><span class="pp-box"></span></td></tr>`).join('');
       const pb = ((i + 1) % 3 === 0 && i < n - 1) ? ' pb' : '';
+      const time = day.durationMin ? ` · ~${esc(day.durationMin)} min` : '';
       return `
         <div class="pp-wday${pb}">
-          <div class="pp-wband"><b>Day ${esc(day.day)} · ${esc(day.focus)}</b><span>${list.length} exercises</span></div>
+          <div class="pp-wband"><b>Day ${esc(day.day)} · ${esc(day.focus)}</b><span>${list.length} exercises${time}</span></div>
           <table class="pp-w"><tbody>${rows}</tbody></table>
         </div>`;
     }).join('');
+    const prog = (plan.progression && plan.progression.length) ? `
+      <div class="pp-prog"><h4>📈 4-week progression</h4>
+        ${plan.progression.map(p => `<div><b>Wk ${esc(p.week)} · ${esc(p.title)}</b><span>${esc(p.text)}</span></div>`).join('')}
+      </div>` : '';
     return `${sheetHead()}
       <h1 class="pp-title">My Weekly <span>Training Plan</span></h1>
-      <p class="pp-sub">${n} training days · 10 exercises a day · tick each one off as you go 🔥</p>
+      <p class="pp-sub">${n} training days · 10 exercises a day · rest days built in 🔥</p>
+      ${strip}
       ${days}
+      ${prog}
       <div class="pp-foot">${esc(plan.note || '')}</div>
       ${sheetFixedFooter()}`;
   }
@@ -831,22 +937,49 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     if (currentWorkoutPlan) printHtml(buildWeekSheet(currentWorkoutPlan));
   });
 
+  const TAG_LABEL = { weights: 'weights', machine: 'machine', band: 'band', gear: 'gear', court: 'court/cones' };
+
   function renderWorkoutResult(plan) {
     currentWorkoutPlan = plan;
+
+    // Weekly schedule strip (rest days placed automatically)
+    const schedEl = document.getElementById('w-schedule');
+    schedEl.innerHTML = (plan.schedule && plan.schedule.length)
+      ? `<div class="sched">${plan.schedule.map(c => `
+          <div class="sched-cell ${c.type}" title="${esc(c.type === 'train' ? c.focus : c.note)}">
+            <small>${esc(c.dow)}</small><b>${c.type === 'train' ? 'D' + esc(c.day) : '😴'}</b>
+          </div>`).join('')}</div>
+        <p class="rest-tip">😴 Rest days: walk 20–30 min, stretch lightly and sleep 7–9 hours. Recovery is where you get faster. 🔋</p>`
+      : '';
+
     const container = document.getElementById('w-days-container');
-    container.innerHTML = '';
-    plan.weeklyPlan.forEach(day => {
-      const exercisesHtml = getDayExercises(day).map(ex => `
+    container.innerHTML = plan.weeklyPlan.map(day => {
+      const list = getDayExercises(day);
+      const time = day.durationMin ? `⏱️ ~${esc(day.durationMin)} min · ` : '';
+      const gear = (day.equipmentList && day.equipmentList.length) ? ` · 🧰 ${esc(day.equipmentList.join(', '))}` : ' · 🙌 No equipment';
+      const rows = list.map((ex, i) => {
+        const sub = [ex.phase, ex.restSec ? ex.restSec + 's rest' : '', TAG_LABEL[ex.equipment] || '', ex.swapNote].filter(Boolean).join(' · ');
+        const swapTitle = ex.alt ? 'Swap for: ' + ex.alt : (ex.original ? 'Switch back to: ' + ex.original : '');
+        return `
         <div class="exercise-row">
-          <div class="ex-name">${ex.name}</div>
-          <div class="ex-detail">${ex.sets} × ${ex.reps}</div>
-        </div>`).join('');
-      container.innerHTML += `
-        <div class="day-card">
-          <div class="day-header"><span class="day-num">Day ${day.day}</span><span class="day-head-right"><span class="day-focus">${day.focus}</span><button class="print-btn" data-day="${day.day}" title="Print this day">🖨️ Print</button></span></div>
-          ${exercisesHtml}
+          <div class="ex-name">${esc(ex.name)}${ex.weakSpot ? '<span class="chip-weak">🎯 weak-spot</span>' : ''}${sub ? `<span class="ex-sub">${esc(sub)}</span>` : ''}</div>
+          <div class="ex-detail">${esc(ex.sets)} × ${esc(ex.reps)}</div>
+          ${swapTitle ? `<button class="swap-btn" data-day="${esc(day.day)}" data-i="${i}" title="${esc(swapTitle)}">🔄</button>` : ''}
         </div>`;
-    });
+      }).join('');
+      return `
+        <div class="day-card">
+          <div class="day-header"><span class="day-num">Day ${esc(day.day)}</span><span class="day-head-right"><span class="day-focus">${esc(day.focus)}</span><button class="print-btn" data-day="${esc(day.day)}" title="Print this day">🖨️ Print</button></span></div>
+          <div class="day-meta">${time}💪 ${list.length} exercises${gear}</div>
+          ${rows}
+        </div>`;
+    }).join('');
+
+    // 4-week progression
+    document.getElementById('w-progression').innerHTML = (plan.progression && plan.progression.length)
+      ? `<div class="prog"><h4>📈 How to progress over 4 weeks</h4>${plan.progression.map(p =>
+          `<div class="prog-row"><b>Wk ${esc(p.week)} · ${esc(p.title)}</b><span>${esc(p.text)}</span></div>`).join('')}</div>`
+      : '';
 
     document.getElementById('w-note').textContent = plan.note;
     document.getElementById('w-result').style.display = 'block';
@@ -857,11 +990,33 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     })));
   }
 
+  // 🔄 One-tap exercise swap (low-impact / no-equipment alternative, tap again to undo)
+  document.getElementById('w-days-container').addEventListener('click', (e) => {
+    const btn = e.target.closest('.swap-btn');
+    if (!btn || !currentWorkoutPlan) return;
+    const day = currentWorkoutPlan.weeklyPlan.find(d => String(d.day) === btn.dataset.day);
+    if (!day) return;
+    const ex = getDayExercises(day)[Number(btn.dataset.i)];
+    if (!ex) return;
+    if (ex.alt) {
+      ex._equipBefore = ex.equipment;
+      const cur = ex.name; ex.name = ex.alt; ex.original = cur; ex.alt = null; ex.equipment = 'none'; ex.swapNote = 'swapped';
+      showToast('🔄 Swapped to ' + ex.name);
+    } else if (ex.original) {
+      const sw = ex.name; ex.name = ex.original; ex.alt = sw; ex.original = null; ex.equipment = ex._equipBefore || 'none'; ex.swapNote = '';
+      showToast('↩️ Back to ' + ex.name);
+    }
+    renderWorkoutResult(currentWorkoutPlan);
+  });
+
   document.getElementById('w-calc-btn').addEventListener('click', async () => {
     const daysPerWeek = parseFloat(document.getElementById('w-days').value);
     if (!daysPerWeek) { showToast('⚠️ Enter training days per week first'); return; }
 
-    const plan = WorkoutEngine.generatePlan({ goal: getWorkoutGoal(), daysPerWeek, level: getWorkoutLevel() });
+    const plan = WorkoutEngine.generatePlan({
+      goal: getWorkoutGoal(), daysPerWeek, level: getWorkoutLevel(),
+      weakSpot: getWorkoutWeak(), equipment: getWorkoutEquip(), lowImpact: getWorkoutImpact() === 'low'
+    });
 
     renderWorkoutResult(plan);
     try { await DB.savePlan('workout', plan); showToast('✅ Workout plan saved!'); }
