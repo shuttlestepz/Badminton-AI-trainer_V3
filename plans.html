@@ -522,6 +522,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
         </div>
         <div class="field">
           <label>🎯 Weak spot to work on (optional)</label>
+          <button type="button" class="loc-btn" id="w-auto-weak" style="margin-bottom:10px;padding:9px 16px">✨ Auto-pick from my sessions</button>
           <div class="segmented" id="w-weak-group">
             <button data-value="none" class="active">None</button>
             <button data-value="reaction">Reaction</button>
@@ -529,7 +530,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
             <button data-value="footwork">Footwork</button>
             <button data-value="technique">Technique</button>
           </div>
-          <p class="field-hint">Swaps 2 drills a day for ones that target it.</p>
+          <p class="field-hint" id="w-weak-hint">Swaps 2 drills a day for ones that target it.</p>
         </div>
         <div class="field">
           <label>🧰 Equipment</label>
@@ -827,6 +828,49 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   const getWorkoutGoal = wireSegmented('w-goal-group');
   const getWorkoutLevel = wireSegmented('w-level-group');
   const getWorkoutWeak = wireSegmented('w-weak-group');
+
+  // ✨ Detect weak spot from the user's profile + recent AI sessions
+  async function detectWeakSpot() {
+    // 1) What the player wrote in their profile ("weakness")
+    const prof = await DB.getUserProfile();
+    const wk = String(prof.profile?.weakness || '').toLowerCase();
+    if (/react/.test(wk)) return { spot: 'reaction', why: 'your profile weakness' };
+    if (/split|step/.test(wk)) return { spot: 'splitstep', why: 'your profile weakness' };
+    if (/foot|move|speed|agil|court/.test(wk)) return { spot: 'footwork', why: 'your profile weakness' };
+    if (/techni|smash|clear|drop|stroke|serve|shot/.test(wk)) return { spot: 'technique', why: 'your profile weakness' };
+
+    // 2) Recent AI trainer sessions
+    const ss = await DB.getSessions({ limitN: 10 });
+    if (!ss.length) return null;
+    const avg = (key) => {
+      const v = ss.map(r => Number(r[key])).filter(n => isFinite(n) && n > 0);
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    };
+    let rt = avg('reactionTime');
+    if (rt !== null && rt < 10) rt *= 1000;            // seconds → ms
+    const mov = avg('movement'), con = avg('consistency'), acc = avg('accuracy');
+
+    if (rt !== null && rt > 700) return { spot: 'reaction', why: `slow average reaction (${Math.round(rt)} ms)` };
+    const scores = [['footwork', mov, 'movement'], ['technique', con, 'consistency'], ['splitstep', acc, 'accuracy']]
+      .filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]);
+    if (scores.length && scores[0][1] < 75) return { spot: scores[0][0], why: `lowest ${scores[0][2]} score (${Math.round(scores[0][1])})` };
+    return { spot: 'none', why: 'no clear weak spot, your recent sessions look balanced' };
+  }
+
+  document.getElementById('w-auto-weak').addEventListener('click', async function () {
+    const hint = document.getElementById('w-weak-hint');
+    this.disabled = true; this.textContent = '⏳ Checking your sessions...';
+    try {
+      const r = await detectWeakSpot();
+      if (!r) { hint.textContent = '🏸 No sessions yet. Do a Train session first, or pick a weak spot yourself.'; }
+      else {
+        document.querySelector(`#w-weak-group [data-value="${r.spot}"]`).click();
+        hint.textContent = r.spot === 'none' ? `✅ ${r.why}.` : `✅ Picked ${r.spot}: ${r.why}.`;
+        showToast('🎯 Weak spot set');
+      }
+    } catch (e) { console.error(e); hint.textContent = '⚠️ Could not read your sessions right now.'; }
+    finally { this.disabled = false; this.textContent = '✨ Auto-pick from my sessions'; }
+  });
   const getWorkoutEquip = wireSegmented('w-equip-group');
   const getWorkoutImpact = wireSegmented('w-impact-group');
 
@@ -1031,16 +1075,13 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     try {
       const cached = localStorage.getItem('ss_xp');
       if (cached) set(cached);
-      const getter = DB.getUserData || DB.getProfile || DB.getUser || DB.getUserProfile;
-      if (getter) {
-        const d = await getter.call(DB, user.uid);
-        const xp = d?.xp ?? d?.totalXP ?? d?.totalXp ?? d?.XP;
-        if (xp != null) { set(xp); localStorage.setItem('ss_xp', xp); }
-      }
+      const d = await DB.getUserProfile(user.uid);
+      const xp = d?.xp;
+      if (xp != null) { set(xp); localStorage.setItem('ss_xp', xp); }
     } catch (e) { console.warn('XP load failed', e); }
   }
   document.getElementById('pn-logout').addEventListener('click', async () => {
-    try { const out = DB.logout || DB.signOut || DB.logOut; if (out) await out.call(DB); } catch (e) { console.error(e); }
+    try { await DB.logoutUser(); } catch (e) { console.error(e); }
     localStorage.removeItem('ss_xp');
     window.location.href = 'login.html';
   });
