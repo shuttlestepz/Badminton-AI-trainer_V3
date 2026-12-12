@@ -109,10 +109,10 @@ body{margin:0;background:var(--ss-bg);color:var(--ss-text);font-family:'Sora',sy
 .field{margin-bottom:18px}.field:last-of-type{margin-bottom:0}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 label{display:block;font:500 12px 'DM Mono',monospace;color:var(--ss-muted);margin-bottom:8px;letter-spacing:.02em}
-input[type="number"]{width:100%;background:var(--ss-field);border:1px solid var(--ss-border);color:var(--ss-text);
+input[type="number"],input[type="time"]{width:100%;background:var(--ss-field);border:1px solid var(--ss-border);color:var(--ss-text);
   padding:12px 14px;border-radius:14px;font:500 15px 'DM Mono',monospace;transition:var(--trans)}
 input[type="number"]::placeholder{color:var(--ss-dim)}
-input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:0 0 0 3px rgba(57,224,122,.14)}
+input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:var(--ss-green);box-shadow:0 0 0 3px rgba(57,224,122,.14)}
 
 .segmented{display:flex;gap:8px;flex-wrap:wrap}
 .segmented button{flex:1;min-width:84px;background:var(--ss-field);border:1px solid var(--ss-border);color:var(--ss-muted);
@@ -229,6 +229,74 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
 .electro .caution{margin:6px 0 0;font-size:11.5px;color:var(--ss-muted);line-height:1.55}
 @media(max-width:520px){.sched{gap:4px}.sched-cell b{font-size:11px}.prog-row{flex-direction:column;gap:2px}}
 
+/* ---------- Units toggle ---------- */
+.units{display:flex;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.seg-mini{display:inline-flex;gap:3px;padding:4px;border-radius:999px;background:var(--ss-glass);border:1px solid var(--ss-border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.seg-mini button{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;font:600 12px 'DM Mono',monospace;color:var(--ss-muted);transition:var(--trans)}
+.seg-mini button:hover{color:var(--ss-text)}
+.seg-mini button.active{background:var(--ss-green);color:#04110A;box-shadow:0 0 14px var(--ss-glow)}
+
+/* ---------- Check-offs, progress, XP ---------- */
+.ex-check{all:unset;cursor:pointer;flex-shrink:0;width:24px;height:24px;margin-right:12px;border-radius:8px;display:grid;place-items:center;
+  border:1.5px solid var(--ss-border-2);color:transparent;font-size:13px;font-weight:800;transition:var(--trans)}
+.ex-check:hover{border-color:var(--ss-green);box-shadow:0 0 12px rgba(57,224,122,.25)}
+.ex-check.on{background:var(--ss-green);border-color:var(--ss-green);color:#04110A;box-shadow:0 0 14px var(--ss-glow)}
+.exercise-row.done .ex-name{opacity:.5;text-decoration:line-through;text-decoration-color:rgba(57,224,122,.6)}
+.exercise-row.done .ex-detail{opacity:.5}
+.day-prog{height:5px;border-radius:99px;background:rgba(57,224,122,.12);overflow:hidden;margin:2px 0 4px}
+.day-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--ss-green),var(--ss-green-2));border-radius:99px;transition:width .35s}
+.day-prog-txt{display:block;font:400 11px 'DM Mono',monospace;color:var(--ss-muted);margin-bottom:10px}
+.day-card.complete{border-color:var(--ss-green);box-shadow:0 0 24px rgba(57,224,122,.15)}
+.day-card.complete .day-prog-txt{color:var(--ss-green)}
+.wprog{display:flex;align-items:center;gap:16px;padding:16px;border-radius:20px;margin-bottom:16px;border:1px solid var(--ss-border-2);background:rgba(57,224,122,.07)}
+.wprog svg{flex-shrink:0;filter:drop-shadow(0 0 10px rgba(57,224,122,.3))}
+.wprog b{display:block;font-size:14px}
+.wprog span{display:block;font:400 11.5px 'DM Mono',monospace;color:var(--ss-muted);margin-top:3px}
+.wprog small{display:block;font:500 11px 'DM Mono',monospace;color:var(--ss-green);margin-top:4px}
+
+/* ---------- Share modal ---------- */
+.modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,9,7,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal.open{display:flex;animation:fadeUp .25s both}
+.modal-box{width:min(440px,100%);max-height:80vh;overflow:auto;padding:24px;border-radius:26px;border:1px solid var(--ss-border-2);
+  background:linear-gradient(180deg,rgba(57,224,122,.08),rgba(11,16,13,.96) 40%);box-shadow:0 0 60px rgba(57,224,122,.15)}
+.modal-box h3{margin:0 0 4px;font-size:18px}
+.modal-box p.sub{margin:0 0 16px;color:var(--ss-muted);font-size:13px}
+.friend-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;margin-bottom:8px;border-radius:16px;cursor:pointer;
+  border:1px solid var(--ss-border);background:var(--ss-field);color:var(--ss-text);font:600 14px 'Sora',sans-serif;text-align:left;transition:var(--trans)}
+.friend-row:hover{border-color:var(--ss-green);background:rgba(57,224,122,.1)}
+.friend-row small{display:block;font:400 11px 'DM Mono',monospace;color:var(--ss-muted)}
+.friend-row .av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:rgba(57,224,122,.15);display:grid;place-items:center;flex-shrink:0;font-size:15px}
+.friend-row .go{margin-left:auto;font:500 12px 'DM Mono',monospace;color:var(--ss-green)}
+.modal-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.modal-actions .print-btn{padding:9px 14px}
+
+/* ---------- AI coach tips ---------- */
+.coach{margin-bottom:22px;padding:18px 20px;border-radius:24px;border:1px solid var(--ss-border-2);background:linear-gradient(180deg,rgba(57,224,122,.09),rgba(11,16,13,.7))}
+.coach h4{margin:0 0 10px;font-size:15px}
+.coach-tip{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(57,224,122,.1);font-size:13px;line-height:1.55;color:#D5DDD7}
+.coach-tip:first-of-type{border-top:none}
+.coach-tip p{margin:0}
+.coach-tip .print-btn{flex-shrink:0}
+
+/* ---------- Match-day ---------- */
+.m-step{display:flex;gap:14px;padding:14px 0;border-top:1px solid rgba(57,224,122,.1)}
+.m-step:first-of-type{border-top:none}
+.m-when{flex:0 0 108px;font:700 11px 'DM Mono',monospace;color:var(--ss-green);text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.m-body{flex:1;min-width:0}
+.m-body>b{display:block;font-size:14.5px;margin-bottom:6px}
+.m-body ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.7;color:#D5DDD7}
+.m-sub{margin-bottom:14px;padding:12px 14px;border-radius:16px;background:var(--ss-field);border:1px solid var(--ss-border)}
+.m-sub:last-child{margin-bottom:0}
+.m-sub span{display:block;font:600 10.5px 'DM Mono',monospace;color:var(--ss-green);text-transform:uppercase;margin-bottom:2px}
+.m-sub b{display:block;font-size:13.5px;margin-bottom:4px}
+.m-sub ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#D5DDD7}
+.m-warm{margin-top:14px;padding:14px;border-radius:18px;border:1px solid var(--ss-border);background:var(--ss-field)}
+.m-warm h4{margin:0 0 8px;font-size:14px}
+.m-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.m-chips span{font:500 11.5px 'DM Mono',monospace;color:var(--ss-text);padding:6px 12px;border-radius:999px;background:rgba(57,224,122,.08);border:1px solid var(--ss-border)}
+.section-gap{margin-top:22px}
+@media(max-width:520px){.m-step{flex-direction:column;gap:6px}.m-when{flex:none}.wprog{flex-direction:column;text-align:center}}
+
 /* ---------- Location / weather ---------- */
 .temp-row{display:flex;gap:10px;align-items:stretch}
 .temp-row input{flex:1;min-width:0}
@@ -307,6 +375,12 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   .pp-prog div:last-child{border-bottom:none}
   .pp-prog b{width:84px;flex-shrink:0}
 
+  .pp-mstep{border:1.5px solid #1FA85A;border-radius:8px;padding:8px 12px;margin-bottom:8px;break-inside:avoid}
+  .pp-mstep h4{margin:0 0 4px;font-size:12px}
+  .pp-mstep h4 span{color:#1FA85A;font:700 9.5px 'DM Mono',monospace;text-transform:uppercase;margin-right:6px}
+  .pp-mstep ul{margin:0;padding-left:16px}
+  .pp-mstep li{font-size:10.5px;padding:1.5px 0}
+
   /* week sheet: one compact table per day, 3 days per page */
   .pp-wday{break-inside:avoid;page-break-inside:avoid;margin-bottom:11px}
   .pp-wday.pb{page-break-after:always;break-after:page}
@@ -364,6 +438,10 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     <span class="eyebrow"><i></i> Fuel · Hydrate · Train</span>
     <h1>Your game plan, <span>powered up</span> ⚡🏸</h1>
     <p>Diet, hydration and workout targets built around your training load. Let's get you court-ready! 🔥</p>
+    <div class="units">
+      <div class="seg-mini" id="u-mass-group" title="Weight unit"><button data-value="kg">⚖️ kg</button><button data-value="lb">lb</button></div>
+      <div class="seg-mini" id="u-temp-group" title="Temperature unit"><button data-value="C">🌡️ °C</button><button data-value="F">°F</button></div>
+    </div>
   </section>
 
   <div class="tabs-wrap">
@@ -381,7 +459,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
       <div class="card">
         <h3 class="card-title"><span class="ico">🍽️</span> Build your diet plan</h3>
         <div class="row2 field">
-          <div><label for="d-weight">⚖️ Body weight (kg)</label><input type="number" id="d-weight" placeholder="e.g. 65" min="1"></div>
+          <div><label for="d-weight">⚖️ Body weight (<span class="u-mass">kg</span>)</label><input type="number" id="d-weight" placeholder="e.g. 65" min="1"></div>
           <div><label for="d-height">📏 Height (cm)</label><input type="number" id="d-height" placeholder="e.g. 172" min="1"></div>
         </div>
         <div class="row2 field">
@@ -438,7 +516,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
       <div class="card">
         <h3 class="card-title"><span class="ico">💧</span> Build your hydration plan</h3>
         <div class="row2 field">
-          <div><label for="h-weight">⚖️ Body weight (kg)</label><input type="number" id="h-weight" placeholder="e.g. 65" min="1"></div>
+          <div><label for="h-weight">⚖️ Body weight (<span class="u-mass">kg</span>)</label><input type="number" id="h-weight" placeholder="e.g. 65" min="1"></div>
           <div><label for="h-duration">⏱️ Session (minutes)</label><input type="number" id="h-duration" placeholder="e.g. 45" min="1"></div>
         </div>
         <div class="field">
@@ -459,7 +537,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
           <p class="field-hint">Heavy sweaters need more fluid than intensity alone predicts.</p>
         </div>
         <div class="field">
-          <label for="h-temp">🌡️ Temperature where you'll play (°C)</label>
+          <label for="h-temp">🌡️ Temperature where you'll play (<span class="u-temp">°C</span>)</label>
           <div class="temp-row">
             <input type="number" id="h-temp" placeholder="e.g. 34">
             <button type="button" class="loc-btn" id="h-loc-btn">📍 Use my location</button>
@@ -497,6 +575,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   <!-- ================= WORKOUT ================= -->
   <div class="tab-panel" id="panel-workout">
     <div class="prev-plans" id="w-prev-plans"></div>
+    <div id="w-coach"></div>
     <div class="layout">
       <div class="card">
         <h3 class="card-title"><span class="ico">🏋️</span> Build your workout plan</h3>
@@ -554,25 +633,75 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
 
       <div class="card result-card" id="w-result">
         <h3 class="card-title"><span class="ico">🗓️</span> Your weekly plan</h3>
+        <div id="w-progress"></div>
         <div class="chart-wrap"><canvas id="w-chart" width="320" height="160"></canvas></div>
         <div id="w-schedule"></div>
         <div id="w-days-container"></div>
         <div id="w-progression"></div>
         <button class="calc-btn week-print" id="w-print-week">🖨️ Print full week (1 page)</button>
+        <button class="calc-btn week-print" id="w-share" style="margin-top:10px">📤 Share plan with a friend</button>
         <p class="plan-note" id="w-note"></p>
       </div>
+    </div>
+
+    <!-- 🏟️ MATCH-DAY MODE -->
+    <div class="card section-gap" id="m-card">
+      <h3 class="card-title"><span class="ico">🏟️</span> Match-day mode</h3>
+      <div class="field">
+        <label>📅 When is your match?</label>
+        <div class="segmented" id="m-when-group">
+          <button data-value="in2">In 2 days</button>
+          <button data-value="tomorrow" class="active">Tomorrow</button>
+          <button data-value="today">Today</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="m-weight">⚖️ Body weight, optional (<span class="u-mass">kg</span>)</label>
+        <input type="number" id="m-weight" placeholder="e.g. 65" min="1">
+        <p class="field-hint">Adds exact pre-match fluid amounts.</p>
+      </div>
+      <button class="calc-btn" id="m-build-btn">🏟️ Build my match plan</button>
+    </div>
+    <div class="card section-gap result-card" id="m-result"></div>
+
+    <!-- 🔔 REMINDERS -->
+    <div class="card section-gap" id="r-card">
+      <h3 class="card-title"><span class="ico">🔔</span> Reminders</h3>
+      <div class="reminder-toggle" style="border-top:none;padding-top:0;margin-top:0"><span>📲 Workout reminders on training days</span><div class="switch" id="r-enable"></div></div>
+      <div class="field" style="margin-top:16px">
+        <label for="r-time">⏰ Reminder time</label>
+        <input type="time" id="r-time" value="18:00">
+      </div>
+      <div class="reminder-toggle" style="margin-top:0"><span>💧 Hydration nudge 2 hours before</span><div class="switch" id="r-hydr"></div></div>
+      <button class="calc-btn" id="r-save">💾 Save reminders</button>
+      <p class="loc-status" id="r-status">Reminders follow the training days of the plan you built. Build one first. 🏸</p>
     </div>
   </div>
 </main>
 
+<!-- 📤 Share modal -->
+<div class="modal" id="share-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>📤 Share your plan</h3>
+    <p class="sub">Pick a friend and I'll drop your weekly plan into your chat. 🤝</p>
+    <div id="share-list"></div>
+    <div class="modal-actions">
+      <button class="print-btn" id="share-copy">📋 Copy message</button>
+      <button class="print-btn" id="share-native" style="display:none">📲 Share…</button>
+      <button class="print-btn" id="share-close">✖ Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="print-root"></div>
 <div id="toast"></div>
 
-<!-- Your existing engines: DietEngine, HydrationEngine, WorkoutEngine -->
-<script src="js/plans.js"></script>
+<!-- Engines + extras (one module): DietEngine, HydrationEngine, WorkoutEngine, X.* -->
+<script type="module" src="js/plans.js"></script>
 
 <script type="module">
   import DB from './js/database.js'
+  import * as X from './js/plans.js'
 
   function showToast(message) {
     const toast = document.getElementById('toast');
@@ -700,7 +829,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   }
 
   document.getElementById('d-calc-btn').addEventListener('click', async () => {
-    const weightKg = parseFloat(document.getElementById('d-weight').value);
+    const weightKg = kgFrom('d-weight');
     const heightCm = parseFloat(document.getElementById('d-height').value);
     const age = parseFloat(document.getElementById('d-age').value);
     const trainingDaysPerWeek = parseFloat(document.getElementById('d-days').value) || 0;
@@ -734,9 +863,9 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     try {
       const w = await HydrationEngine.getLocalWeather();
       detectedTempC = w.tempC; detectedHumidity = w.humidity;
-      document.getElementById('h-temp').value = w.tempC;
+      document.getElementById('h-temp').value = r1(X.fromC(w.tempC, units.temp));
       status.className = 'loc-status ok';
-      status.textContent = `✅ ${w.tempC}°C and ${w.humidity}% humidity right now. Your plan will be built around it!`;
+      status.textContent = `✅ ${r1(X.fromC(w.tempC, units.temp))}°${units.temp} and ${w.humidity}% humidity right now. Your plan will be built around it!`;
       showToast('🌡️ Live weather loaded');
     } catch (e) {
       status.className = 'loc-status err';
@@ -786,16 +915,16 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   }
 
   document.getElementById('h-calc-btn').addEventListener('click', async () => {
-    const weightKg = parseFloat(document.getElementById('h-weight').value);
+    const weightKg = kgFrom('h-weight');
     const durationMin = parseFloat(document.getElementById('h-duration').value);
     const tempVal = document.getElementById('h-temp').value;
-    const tempC = tempVal ? parseFloat(tempVal) : undefined;
-    const humidity = (tempC !== undefined && tempC === detectedTempC) ? detectedHumidity : undefined;
+    const tempC = tempVal !== '' ? X.toC(parseFloat(tempVal), units.temp) : undefined;
+    const humidity = (tempC !== undefined && detectedTempC !== null && Math.abs(tempC - detectedTempC) < 0.2) ? detectedHumidity : undefined;
 
     if (!weightKg || !durationMin) { showToast('⚠️ Enter weight and duration first'); return; }
 
     const plan = HydrationEngine.calculateHydrationPlan({
-      weightKg, durationMin, intensity: getHydrationIntensity(), tempC, humidity, sweatRate: getHydrationSweat()
+      weightKg, durationMin, intensity: getHydrationIntensity(), tempC, humidity, sweatRate: getHydrationSweat(), tempUnit: units.temp
     });
 
     renderHydrationResult(plan);
@@ -1004,17 +1133,23 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
       const rows = list.map((ex, i) => {
         const sub = [ex.phase, ex.restSec ? ex.restSec + 's rest' : '', TAG_LABEL[ex.equipment] || '', ex.swapNote].filter(Boolean).join(' · ');
         const swapTitle = ex.alt ? 'Swap for: ' + ex.alt : (ex.original ? 'Switch back to: ' + ex.original : '');
+        const isOn = isDone(day.day, ex.name);
         return `
-        <div class="exercise-row">
+        <div class="exercise-row${isOn ? ' done' : ''}">
+          <button class="ex-check${isOn ? ' on' : ''}" data-day="${esc(day.day)}" data-i="${i}" aria-label="Mark done">✓</button>
           <div class="ex-name">${esc(ex.name)}${ex.weakSpot ? '<span class="chip-weak">🎯 weak-spot</span>' : ''}${sub ? `<span class="ex-sub">${esc(sub)}</span>` : ''}</div>
           <div class="ex-detail">${esc(ex.sets)} × ${esc(ex.reps)}</div>
           ${swapTitle ? `<button class="swap-btn" data-day="${esc(day.day)}" data-i="${i}" title="${esc(swapTitle)}">🔄</button>` : ''}
         </div>`;
       }).join('');
+      const doneCount = list.filter(e => isDone(day.day, e.name)).length;
+      const donePct = list.length ? Math.round(doneCount / list.length * 100) : 0;
       return `
-        <div class="day-card">
+        <div class="day-card${doneCount === list.length && doneCount ? ' complete' : ''}" data-day="${esc(day.day)}">
           <div class="day-header"><span class="day-num">Day ${esc(day.day)}</span><span class="day-head-right"><span class="day-focus">${esc(day.focus)}</span><button class="print-btn" data-day="${esc(day.day)}" title="Print this day">🖨️ Print</button></span></div>
           <div class="day-meta">${time}💪 ${list.length} exercises${gear}</div>
+          <div class="day-prog"><i style="width:${donePct}%"></i></div>
+          <span class="day-prog-txt">${doneCount === list.length && doneCount ? '🎉 Day complete!' : doneCount + '/' + list.length + ' done'}</span>
           ${rows}
         </div>`;
     }).join('');
@@ -1026,6 +1161,7 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
       : '';
 
     document.getElementById('w-note').textContent = plan.note;
+    refreshProgressUI();
     document.getElementById('w-result').style.display = 'block';
 
     drawBarChart('w-chart', plan.weeklyPlan.map(day => ({
@@ -1067,6 +1203,317 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
     catch (e) { console.error(e); showToast('⚠️ Could not save plan'); }
   });
 
+  // ======================================================================
+  // EXTRAS: units, check-offs + XP, share, match-day, coach tips, reminders
+  // ======================================================================
+  function setNavXP(n) {
+    document.getElementById('pn-xp-val').textContent = Number(n).toLocaleString('en-US') + ' XP';
+    try { localStorage.setItem('ss_xp', n); } catch (e) {}
+  }
+
+  // ---------- Units (kg/lb, °C/°F) ----------
+  let units = X.loadUnits();
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function kgFrom(id) { const v = parseFloat(document.getElementById(id).value); return v ? X.toKg(v, units.mass) : NaN; }
+
+  function renderUnitsUI() {
+    document.querySelectorAll('.u-mass').forEach(e => e.textContent = units.mass);
+    document.querySelectorAll('.u-temp').forEach(e => e.textContent = '°' + units.temp);
+    document.querySelectorAll('#u-mass-group button').forEach(b => b.classList.toggle('active', b.dataset.value === units.mass));
+    document.querySelectorAll('#u-temp-group button').forEach(b => b.classList.toggle('active', b.dataset.value === units.temp));
+    ['d-weight', 'h-weight', 'm-weight'].forEach(id => document.getElementById(id).placeholder = 'e.g. ' + Math.round(X.fromKg(65, units.mass)));
+    document.getElementById('h-temp').placeholder = 'e.g. ' + Math.round(X.fromC(34, units.temp));
+  }
+  document.getElementById('u-mass-group').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.dataset.value === units.mass) return;
+    const old = units.mass; units.mass = b.dataset.value; X.saveUnits(units);
+    ['d-weight', 'h-weight', 'm-weight'].forEach(id => {
+      const el = document.getElementById(id), v = parseFloat(el.value);
+      if (v) el.value = r1(X.fromKg(X.toKg(v, old), units.mass));
+    });
+    renderUnitsUI();
+  });
+  document.getElementById('u-temp-group').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.dataset.value === units.temp) return;
+    const old = units.temp; units.temp = b.dataset.value; X.saveUnits(units);
+    const el = document.getElementById('h-temp');
+    if (el.value !== '' && !isNaN(parseFloat(el.value))) el.value = r1(X.fromC(X.toC(parseFloat(el.value), old), units.temp));
+    renderUnitsUI();
+    if (currentHydrationPlan) {  // refresh the weather note in the chosen unit
+      const p = currentHydrationPlan;
+      if (p.tempC !== null && p.tempC !== undefined) {
+        const f = (c) => units.temp === 'F' ? Math.round(c * 9 / 5 + 32) + '°F' : Math.round(c) + '°C';
+        const hum = p.humidity != null ? ` & ${Math.round(p.humidity)}% humidity` : '';
+        const wn = document.getElementById('h-weather-note');
+        if (p.heatAdjustMlPerHour > 0) wn.textContent = `🌡️ ${f(p.tempC)}${hum}: added about ${p.heatAdjustMlPerHour} ml/hr and shorter sip gaps to cover the extra sweat loss.`;
+      }
+    }
+  });
+  renderUnitsUI();
+
+  // ---------- ✅ Check-offs, streak, weekly ring, XP ----------
+  let workoutLog = null, awarding = false, saveTimer = null;
+  const wkNow = () => X.weekKey();
+
+  function dayState(dayNum, create) {
+    const k = wkNow();
+    if (!workoutLog) workoutLog = { weeks: {}, streak: 0, bestStreak: 0, lastDone: null, totalDaysDone: 0 };
+    if (!workoutLog.weeks) workoutLog.weeks = {};
+    if (!workoutLog.weeks[k]) { if (!create) return null; workoutLog.weeks[k] = { days: {} }; }
+    const w = workoutLog.weeks[k]; if (!w.days) w.days = {};
+    if (!w.days[dayNum]) { if (!create) return null; w.days[dayNum] = { done: [], xpAwarded: false, completedOn: null }; }
+    return w.days[dayNum];
+  }
+  function isDone(dayNum, name) { const s = dayState(dayNum, false); return !!(s && s.done.includes(name)); }
+
+  function queueSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try { await X.saveWorkoutLog(workoutLog); }
+      catch (e) { console.error(e); showToast('⚠️ Could not save progress (check Firestore rules)'); }
+    }, 600);
+  }
+
+  function refreshProgressUI() {
+    if (!currentWorkoutPlan) return;
+    currentWorkoutPlan.weeklyPlan.forEach(day => {
+      const card = document.querySelector(`.day-card[data-day="${day.day}"]`); if (!card) return;
+      const list = getDayExercises(day);
+      const n = list.filter(e => isDone(day.day, e.name)).length;
+      const full = n === list.length && n > 0;
+      card.querySelector('.day-prog i').style.width = (list.length ? Math.round(n / list.length * 100) : 0) + '%';
+      card.querySelector('.day-prog-txt').textContent = full ? '🎉 Day complete!' : `${n}/${list.length} done`;
+      card.classList.toggle('complete', full);
+    });
+    const log = workoutLog || {};
+    const target = currentWorkoutPlan.weeklyPlan.length;
+    const done = X.daysDoneThisWeek(log);
+    const C = 2 * Math.PI * 26, pct = Math.min(1, target ? done / target : 0);
+    document.getElementById('w-progress').innerHTML = `
+      <div class="wprog">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(57,224,122,.15)" stroke-width="6"/>
+          <circle cx="32" cy="32" r="26" fill="none" stroke="#39E07A" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+          <text x="32" y="37" text-anchor="middle" fill="#F2F5F2" font-size="15" font-weight="800" font-family="DM Mono, monospace">${done}/${target}</text>
+        </svg>
+        <div>
+          <b>${done} of ${target} workouts done this week</b>
+          <span>🔥 ${X.liveStreak(log)}-day streak · best ${log.bestStreak || 0} · ${log.totalDaysDone || 0} total</span>
+          <small>Tick all 10 exercises to earn 40–75 XP ⚡</small>
+        </div>
+      </div>`;
+  }
+
+  async function completeDay(day, st) {
+    const today = X.dateKey(), log = workoutLog;
+    let streak = log.streak || 0;
+    if (log.lastDone === today) streak = Math.max(streak, 1);
+    else if (log.lastDone && X.dayDiff(today, log.lastDone) <= 2) streak += 1;
+    else streak = 1;
+    const xp = X.xpForDay(streak);
+    try {
+      const r = await DB.awardXP(xp);
+      log.streak = streak; log.bestStreak = Math.max(log.bestStreak || 0, streak);
+      log.lastDone = today; log.totalDaysDone = (log.totalDaysDone || 0) + 1;
+      st.xpAwarded = true; st.completedOn = today;
+      setNavXP(r.newXP);
+      showToast(`🎉 Day ${day.day} complete! +${xp} XP · 🔥 ${streak}-day streak`);
+      if (r.leveledUp) setTimeout(() => showToast(`🆙 LEVEL UP! You're now level ${r.newLevel} 🏆`), 3800);
+    } catch (e) { console.error(e); showToast('⚠️ Could not award XP, tick the last one again'); }
+  }
+
+  document.getElementById('w-days-container').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.ex-check');
+    if (!btn || !currentWorkoutPlan || awarding) return;
+    const day = currentWorkoutPlan.weeklyPlan.find(d => String(d.day) === btn.dataset.day);
+    if (!day) return;
+    const list = getDayExercises(day), ex = list[Number(btn.dataset.i)];
+    if (!ex) return;
+    const st = dayState(day.day, true);
+    const at = st.done.indexOf(ex.name), on = at < 0;
+    if (on) st.done.push(ex.name); else st.done.splice(at, 1);
+    btn.classList.toggle('on', on);
+    btn.closest('.exercise-row').classList.toggle('done', on);
+    const n = list.filter(x => st.done.includes(x.name)).length;
+    if (n === list.length && !st.xpAwarded) {
+      awarding = true;
+      try { await completeDay(day, st); } finally { awarding = false; }
+    }
+    queueSave();
+    refreshProgressUI();
+  });
+
+  // ---------- 📤 Share plan with a friend ----------
+  let shareState = null;
+  const shareModal = document.getElementById('share-modal');
+  function closeShare() { shareModal.classList.remove('open'); }
+  document.getElementById('share-close').addEventListener('click', closeShare);
+  shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShare(); });
+
+  document.getElementById('w-share').addEventListener('click', async () => {
+    if (!currentWorkoutPlan || !currentWorkoutPlan.options) { showToast('⚠️ Build a new plan first, then share it'); return; }
+    const link = X.buildShareLink(currentWorkoutPlan.options);
+    shareState = { link, text: X.buildShareText(currentWorkoutPlan, link) };
+    document.getElementById('share-native').style.display = navigator.share ? '' : 'none';
+    const list = document.getElementById('share-list');
+    list.innerHTML = '<p class="loc-status">⏳ Loading your friends...</p>';
+    shareModal.classList.add('open');
+    try {
+      const friends = await X.getFriendsOnce();
+      if (!friends.length) { list.innerHTML = '<p class="loc-status">No friends yet. Add some on the Social page, or copy the message below. 🤝</p>'; return; }
+      list.innerHTML = friends.map(f => `
+        <button class="friend-row" data-uid="${esc(f.uid)}">
+          ${f.avatarURL ? `<img class="av" src="${esc(f.avatarURL)}" alt="">` : '<span class="av">🏸</span>'}
+          <span>${esc(f.displayName || f.username || 'Player')}${f.username ? `<small>@${esc(f.username)}</small>` : ''}</span>
+          <span class="go">Send ➜</span>
+        </button>`).join('');
+    } catch (e) { console.error(e); list.innerHTML = '<p class="loc-status err">⚠️ Could not load friends. You can still copy the message.</p>'; }
+  });
+
+  document.getElementById('share-list').addEventListener('click', async (e) => {
+    const row = e.target.closest('.friend-row');
+    if (!row || !shareState) return;
+    const go = row.querySelector('.go'); go.textContent = '⏳';
+    try { await X.sendChatMessage(row.dataset.uid, shareState.text); go.textContent = '✅ Sent'; showToast('📤 Plan sent!'); }
+    catch (err) { console.error(err); go.textContent = '⚠️ Failed'; }
+  });
+  document.getElementById('share-copy').addEventListener('click', async () => {
+    if (!shareState) return;
+    try { await navigator.clipboard.writeText(shareState.text); showToast('📋 Copied!'); }
+    catch (e) { showToast('⚠️ Could not copy'); }
+  });
+  document.getElementById('share-native').addEventListener('click', () => {
+    if (shareState && navigator.share) navigator.share({ title: 'My ShuttleStepz plan', text: shareState.text }).catch(() => {});
+  });
+
+  // Open a plan someone shared with you (…/plans.html?plan=agility,5,intermediate,any,0,none)
+  function loadSharedPlan(o) {
+    document.querySelector('[data-tab="workout"]').click();
+    document.getElementById('w-days').value = o.daysPerWeek;
+    const pick = (g, v) => { const b = document.querySelector(`#${g} [data-value="${v}"]`); if (b) b.click(); };
+    pick('w-goal-group', o.goal); pick('w-level-group', o.level); pick('w-weak-group', o.weakSpot);
+    pick('w-equip-group', o.equipment); pick('w-impact-group', o.lowImpact ? 'low' : 'normal');
+    renderWorkoutResult(WorkoutEngine.generatePlan(o));
+    showToast('🤝 Friend\'s plan loaded! Tap Build to save it to your history');
+  }
+
+  // ---------- 🏟️ Match-day mode ----------
+  const getMatchWhen = wireSegmented('m-when-group');
+  let currentMatchPlan = null;
+  const ul = (items) => `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+
+  function renderMatchPlan(p) {
+    currentMatchPlan = p;
+    const steps = p.steps.map(st => st.sub
+      ? `<div class="m-step"><div class="m-when">${st.icon} ${esc(st.when)}</div><div class="m-body">${st.sub.map(x =>
+          `<div class="m-sub"><span>${x.icon} ${esc(x.when)}</span><b>${esc(x.title)}</b>${ul(x.items)}</div>`).join('')}</div></div>`
+      : `<div class="m-step"><div class="m-when">${st.icon} ${esc(st.when)}</div><div class="m-body"><b>${esc(st.title)}</b>${ul(st.items)}</div></div>`).join('');
+    const el = document.getElementById('m-result');
+    el.innerHTML = `
+      <h3 class="card-title"><span class="ico">🏟️</span> ${esc(p.title)} <button class="print-btn" id="m-print" style="margin-left:auto">🖨️ Print</button></h3>
+      ${steps}
+      <div class="m-warm"><h4>🔥 15-min activation warm-up</h4>
+        ${p.warmup.map(w => `<div class="exercise-row"><div class="ex-name">${esc(w.name)}</div><div class="ex-detail">${esc(w.reps)}</div></div>`).join('')}
+      </div>
+      <div class="m-chips">${p.checklist.map(c => `<span>🎒 ${esc(c)}</span>`).join('')}</div>
+      <p class="plan-note">${esc(p.note)}</p>`;
+    el.style.display = 'block';
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.getElementById('m-build-btn').addEventListener('click', () => {
+    const w = kgFrom('m-weight');
+    renderMatchPlan(WorkoutEngine.generateMatchPlan({ when: getMatchWhen(), weightKg: isNaN(w) ? undefined : w }));
+  });
+  document.getElementById('m-result').addEventListener('click', (e) => {
+    if (!e.target.closest('#m-print') || !currentMatchPlan) return;
+    const p = currentMatchPlan;
+    const blocks = p.steps.flatMap(st => st.sub ? st.sub.map(x => ({ when: x.when, title: x.title, items: x.items })) : [{ when: st.when, title: st.title, items: st.items }]);
+    printHtml(`${sheetHead()}
+      <h1 class="pp-title">${esc(p.title.replace(/[^\w\s:!',-]/g, '').trim())}</h1>
+      <p class="pp-sub">Your game plan for the match. Good luck! 🏸</p>
+      ${blocks.map(b => `<div class="pp-mstep"><h4><span>${esc(b.when)}</span>${esc(b.title)}</h4><ul>${b.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+      <div class="pp-mstep"><h4><span>Warm-up</span>15-min activation</h4><ul>${p.warmup.map(w => `<li>${esc(w.name)} — ${esc(w.reps)}</li>`).join('')}</ul></div>
+      <div class="pp-mstep"><h4><span>Bag</span>Checklist</h4><ul>${p.checklist.map(c => `<li>☐ ${esc(c)}</li>`).join('')}</ul></div>
+      <div class="pp-foot">${esc(p.note)}</div>
+      ${sheetFixedFooter()}`);
+  });
+
+  // ---------- 🧠 AI coach tips ----------
+  async function loadCoachTips() {
+    const tips = await X.getCoachTips();
+    const el = document.getElementById('w-coach');
+    if (!tips.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="coach"><h4>🧠 From your AI coach</h4>${tips.slice(0, 3).map(t => {
+      const spot = X.guessWeakSpot(t);
+      return `<div class="coach-tip"><p>${esc(t)}</p>${spot ? `<button class="print-btn" data-spot="${spot}">🎯 Build drills</button>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
+  document.getElementById('w-coach').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-spot]'); if (!b) return;
+    const chip = document.querySelector(`#w-weak-group [data-value="${b.dataset.spot}"]`);
+    if (chip) chip.click();
+    document.getElementById('w-weak-hint').textContent = `✅ Picked ${b.dataset.spot} from your AI coach tip.`;
+    showToast('🎯 Weak spot set, now hit Build!');
+    document.getElementById('w-calc-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  // ---------- 🔔 Reminders (push) ----------
+  const rEnable = document.getElementById('r-enable'), rHydr = document.getElementById('r-hydr');
+  [rEnable, rHydr].forEach(sw => sw.addEventListener('click', () => sw.classList.toggle('on')));
+
+  async function initReminders() {
+    const p = await X.getReminderPrefs();
+    if (!p) return;
+    rEnable.classList.toggle('on', !!p.enabled);
+    rHydr.classList.toggle('on', !!p.preHydration);
+    if (p.workoutTime) document.getElementById('r-time').value = p.workoutTime;
+    document.getElementById('r-status').textContent = p.enabled ? '✅ Reminders are on.' : 'Reminders are off.';
+  }
+
+  document.getElementById('r-save').addEventListener('click', async () => {
+    const status = document.getElementById('r-status');
+    const enabled = rEnable.classList.contains('on');
+    if (enabled && !(currentWorkoutPlan && currentWorkoutPlan.schedule)) {
+      status.className = 'loc-status err'; status.textContent = '⚠️ Build a workout plan first so I know your training days.'; return;
+    }
+    status.className = 'loc-status'; status.textContent = '⏳ Saving...';
+    try {
+      if (enabled) {
+        const r = await X.enablePush();
+        if (!r.ok) {
+          const msg = {
+            unsupported: 'This browser does not support push notifications.',
+            denied: 'Notifications are blocked. Allow them in your browser settings and try again.',
+            'no-sw': 'The app service worker is not active yet. Reload the page and try again.',
+            'no-vapid': 'Push key missing: add your VAPID public key at the top of js/plans.js (VAPID_PUBLIC_KEY).'
+          }[r.reason] || 'Could not turn on notifications.';
+          status.className = 'loc-status err'; status.textContent = '⚠️ ' + msg; return;
+        }
+      }
+      const plan = currentWorkoutPlan;
+      const sched = plan && plan.schedule ? plan.schedule.map(c => c.type === 'train'
+        ? { type: 'train', day: c.day, focus: c.focus, durationMin: (plan.weeklyPlan.find(d => d.day === c.day) || {}).durationMin || null }
+        : { type: 'rest' }) : [];
+      await X.saveReminderPrefs({
+        enabled,
+        workoutTime: document.getElementById('r-time').value || '18:00',
+        preHydration: rHydr.classList.contains('on'),
+        preMl: (currentHydrationPlan && currentHydrationPlan.preMl) || null,
+        sched
+      });
+      status.className = 'loc-status ok';
+      status.textContent = enabled ? '✅ Saved! You will get a push on your training days. 🔔' : '✅ Saved. Reminders are off.';
+      showToast(enabled ? '🔔 Reminders on!' : '🔕 Reminders off');
+    } catch (e) {
+      console.error(e);
+      status.className = 'loc-status err'; status.textContent = '⚠️ Could not save (check Firestore rules).';
+    }
+  });
+
+  // If someone opened a shared plan link, build it right away
+  const sharedParam = X.parseShareParam();
+  if (sharedParam) loadSharedPlan(sharedParam);
+
   // ---------- AUTH GATE: load history once logged in ----------
   // ---------- NAVBAR: live XP + logout ----------
   async function loadNavXP(user) {
@@ -1089,6 +1536,9 @@ input[type="number"]:focus{outline:none;border-color:var(--ss-green);box-shadow:
   DB.onAuthReady((user) => {
     if (!user) { window.location.href = 'login.html'; return; }
     loadNavXP(user);
+    X.getWorkoutLog().then(l => { workoutLog = l; if (currentWorkoutPlan) renderWorkoutResult(currentWorkoutPlan); });
+    loadCoachTips();
+    initReminders();
 
     DB.listenPlans('diet', (docs) => {
       renderHistoryChips('d-prev-plans', docs, (entry) => {
