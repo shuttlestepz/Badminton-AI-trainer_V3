@@ -1,6 +1,6 @@
 // plans.js — ShuttleStepz combined Diet + Hydration + Workout engines
 // Single-file bundle of DietEngine, HydrationEngine, WorkoutEngine.
-// Include with: <script src="js/plans.js"></script>
+// Include with a script tag pointing to js/plans.js
 
 // ======================================================================
 // DIET ENGINE
@@ -152,7 +152,53 @@
       tempC: (tempC === undefined || isNaN(tempC)) ? null : tempC,
       humidity: (humidity === undefined || isNaN(humidity)) ? null : humidity,
       heatAdjustMlPerHour: heatMl + humidMl,
-      weatherNote
+      weatherNote,
+      electrolytes: electrolyteGuidance({ durationMin, intensity, tempC, humidity, sweatRate })
+    };
+  }
+
+  // Electrolyte guidance — general guidance only, not medical advice
+  function electrolyteGuidance({ durationMin, intensity, tempC, humidity, sweatRate }) {
+    const hot = (tempC >= 32) || (tempC >= 28 && humidity >= 65);
+    const heavy = sweatRate === 'heavy';
+    const needed = durationMin >= 60 || hot || (heavy && durationMin >= 45) || (intensity === 'intense' && durationMin >= 45);
+
+    const warnings = [
+      'Muscle cramps or twitching',
+      'Dark yellow urine (aim for pale straw colour)',
+      'Dizziness, headache or unusual tiredness',
+      'Stop, rest in the shade and seek medical help if you feel confused or faint'
+    ];
+
+    if (!needed) {
+      return {
+        needed: false,
+        headline: '💧 Plain water is enough for this session',
+        sodiumMgPerHour: 0, sodiumTotalMg: 0,
+        options: ['Plain water during play', 'A normal meal afterwards replaces the small amount of salt you lose'],
+        warnings,
+        caution: ''
+      };
+    }
+
+    let perHour = sweatRate === 'light' ? 250 : heavy ? 500 : 350;
+    if (hot) perHour += 100;
+    perHour = Math.min(perHour, 700);
+    const total = Math.round((perHour * durationMin / 60) / 10) * 10;
+
+    return {
+      needed: true,
+      headline: hot ? '🔥 Hot conditions: add electrolytes to your drink' : '🧂 Add electrolytes to your drink',
+      sodiumMgPerHour: perHour,
+      sodiumTotalMg: total,
+      options: [
+        '🍋 Lemon-salt water: 500 ml water + ¼ tsp salt + lemon + 1 tsp sugar (about 575 mg sodium)',
+        '🥥 Coconut water: natural potassium, add a small pinch of salt',
+        '💊 ORS sachet or electrolyte tablet: follow the label',
+        '🍌 After play: a banana (potassium) plus a salty snack and water'
+      ],
+      warnings,
+      caution: 'Do not overdrink: sip to match the plan, because too much plain water can dilute your sodium. If you have high blood pressure or a kidney condition, check with your doctor before adding salt.'
     };
   }
 
@@ -346,12 +392,12 @@
     },
     endurance: {
       'Aerobic Base': [
-        ['Steady-state jog', '25 min', 1],
+        ['Steady-state jog', '20 min', 1],
         ['Skipping rope', '3 min'],
-        ['Cycling — moderate pace', '20 min', 1],
-        ['Rowing machine — steady', '10 min', 1],
-        ['Brisk incline walk', '10 min', 1],
-        ['Easy-pace shadow footwork', '5 min', 1]
+        ['Cycling — moderate pace', '15 min', 1],
+        ['Rowing machine — steady', '8 min', 1],
+        ['Brisk incline walk', '8 min', 1],
+        ['Easy-pace shadow footwork', '4 min', 1]
       ],
       'Interval Conditioning': [
         ['Shuttle sprints', '30s on / 30s off'],
@@ -402,42 +448,257 @@
     endurance: 'Build volume gradually week to week. Keep easy days genuinely easy so hard days can be hard.'
   };
 
-  function generatePlan({ goal, daysPerWeek, level }) {
+  // ---------- Equipment tags ----------
+  function equipmentTag(name) {
+    if (/shadow|floor|\(no |bodyweight|backpack|water bottle|tape marks|marked line/i.test(name)) return 'none';
+    if (/barbell|deadlift|overhead|pull-up|dumbbell|goblet|farmer|weighted|nordic|hip thrust|good morning|back extension|wrist curl/i.test(name)) return 'weights';
+    if (/rowing|cycling|bike|box jump/i.test(name)) return 'machine';
+    if (/band/i.test(name)) return 'band';
+    if (/bosu|medicine ball/i.test(name)) return 'gear';
+    if (/ladder|cone|reaction ball|ball drop|star drill|six-corner|multi-shuttle|rally|feed|net-play|on-court|doubles|suicide|court-length|net-to-rear|lunge-and-recover to the net/i.test(name)) return 'court';
+    return 'none';
+  }
+  const TAG_LABEL = { weights: 'Weights', machine: 'Machine', band: 'Band', gear: 'Gear', court: 'Court/cones', none: 'No equipment' };
+
+  // ---------- Low-impact (joint-friendly) alternatives: first match wins ----------
+  const LOW_IMPACT = [
+    [/lateral bounds/i, 'Lateral step-and-reach'],
+    [/skater jumps/i, 'Slow skater steps'],
+    [/box jumps/i, 'Step-ups onto a low step'],
+    [/jump squat intervals/i, 'Tempo squat intervals'],
+    [/jump squats/i, 'Tempo squats'],
+    [/broad jumps/i, 'Fast squat-and-reach'],
+    [/tuck jumps/i, 'High-knee marches'],
+    [/plyometric push-ups/i, 'Tempo push-ups'],
+    [/burpee/i, 'Step-back burpees (no jump)'],
+    [/jumping jacks/i, 'Step jacks'],
+    [/skipping rope/i, 'Marching in place'],
+    [/high-knee sprints/i, 'Fast high-knee marches'],
+    [/high knees/i, 'High-knee marches'],
+    [/net-to-rear lunge sprints/i, 'Net-to-rear shadow steps (walk pace)'],
+    [/shuttle sprints/i, 'Brisk shuttle walks'],
+    [/court-length sprints/i, 'Brisk court-length walks'],
+    [/stair or hill sprints/i, 'Incline brisk walk'],
+    [/band-resisted sprints/i, 'Band-resisted brisk walks'],
+    [/suicide runs/i, 'Brisk court-line walks'],
+    [/light jog/i, 'Easy marching on the spot'],
+    [/steady-state jog/i, 'Brisk power walk'],
+    [/tempo run/i, 'Brisk power-walk intervals'],
+    [/recovery jog/i, 'Easy walk'],
+    [/walking lunge with twist/i, 'Standing torso twists'],
+    [/walking lunges/i, 'Supported split squats (shallow)'],
+    [/bulgarian/i, 'Supported single-leg sit-to-stand'],
+    [/lateral lunges/i, 'Side-step squats'],
+    [/curtsy/i, 'Shallow reverse lunges'],
+    [/lunge-and-recover/i, 'Shallow net-step shadow'],
+    [/mountain climber/i, 'Slow plank knee drives'],
+    [/shadow badminton footwork|full-court shadow|easy-pace shadow/i, 'Slow-pace shadow footwork']
+  ];
+  function lowImpactAlt(name) {
+    for (const [re, alt] of LOW_IMPACT) if (re.test(name)) return alt;
+    return null;
+  }
+
+  // ---------- No-equipment alternatives ----------
+  const NO_EQUIP = [
+    [/barbell\/bodyweight squats/i, 'Bodyweight squats'],
+    [/bosu ball squats/i, 'Bodyweight squats'],
+    [/goblet squats/i, 'Bodyweight squats'],
+    [/dumbbell rows/i, 'Backpack rows'],
+    [/overhead dumbbell press|overhead press/i, 'Pike push-ups'],
+    [/band pull-aparts/i, 'Reverse snow angels'],
+    [/wrist curls/i, 'Wrist curls with a water bottle'],
+    [/medicine ball slams/i, 'Squat-and-slam (no ball)'],
+    [/medicine ball rotational/i, 'Fast standing torso twists'],
+    [/romanian deadlifts/i, 'Single-leg hip hinge (bodyweight)'],
+    [/single-leg romanian/i, 'Single-leg hip hinge (bodyweight)'],
+    [/deadlifts/i, 'Single-leg hip hinge (bodyweight)'],
+    [/nordic/i, 'Towel hamstring slides'],
+    [/back extensions/i, 'Superman holds'],
+    [/hip thrusts/i, 'Single-leg glute bridges'],
+    [/good mornings/i, 'Bodyweight hip hinge'],
+    [/weighted step-ups/i, 'Step-ups (bodyweight)'],
+    [/pull-ups/i, 'Prone Y-T-W raises'],
+    [/farmer/i, 'Backpack carry'],
+    [/banded shoulder/i, 'Wall slides'],
+    [/banded side walks/i, 'Side-lying leg raises'],
+    [/side shuffle with resistance band/i, 'Side shuffle (no band)'],
+    [/band-resisted sprints/i, 'Fast uphill or stair strides'],
+    [/box jumps/i, 'Squat jumps'],
+    [/cycling/i, 'Brisk jog or step-ups'],
+    [/rowing machine/i, 'Squat + shadow-boxing circuit'],
+    [/bike sprints/i, 'Fast high-knee sprints'],
+    [/agility ladder/i, 'Floor-line quick feet (in-in-out-out)'],
+    [/cone reaction/i, 'Clap-call reaction sprints'],
+    [/reaction ball/i, 'Shadow reaction steps to random calls'],
+    [/ball drop/i, 'Reaction step to a clap'],
+    [/six-corner/i, 'Six-point floor footwork (tape marks)'],
+    [/star drill/i, 'Floor star drill (tape marks)'],
+    [/multi-shuttle/i, 'Shadow footwork to random calls'],
+    [/simulated multi-game/i, 'Shadow rally rounds'],
+    [/on-court conditioning/i, 'Shadow footwork circuit'],
+    [/continuous feed/i, 'Shadow clear-and-drop rounds'],
+    [/net-play/i, 'Shadow net-play rounds'],
+    [/doubles rotation/i, 'Shadow rotation drill'],
+    [/ladder \+ shadow/i, 'Floor-line + shadow footwork combo'],
+    [/suicide/i, 'Fast out-and-back shuttle runs (marked line)'],
+    [/court-length/i, 'Fast 20 m sprints (marked line)'],
+    [/net-to-rear/i, 'Shadow net-to-rear lunge sprints'],
+    [/lunge-and-recover to the net/i, 'Shadow lunge-and-recover']
+  ];
+  function noEquipAlt(name) {
+    for (const [re, alt] of NO_EQUIP) if (re.test(name)) return alt;
+    return null;
+  }
+
+  // ---------- Weak-spot drills (replace the last 2 main exercises) ----------
+  const WEAK_SPOT = {
+    reaction: [
+      ['Random-call shadow footwork', '30s'], ['Clap-start reaction sprints', '8 reps'],
+      ['Partner hand-signal reaction steps', '45s'], ['Colour/number-call reaction steps', '6 calls']
+    ],
+    splitstep: [
+      ['Split-step timing to a clap', '20 reps'], ['Split-step + first-step burst', '12 reps'],
+      ['Split-step to 4 corners', '4 corners'], ['Drop-step reaction drill', '10 reps']
+    ],
+    footwork: [
+      ['Six-corner shadow footwork', '30s'], ['Lunge-and-recover to the net', '10 reps/side'],
+      ['Rear-court chasse steps', '12 reps'], ['Cross-step backcourt drill', '10 reps']
+    ],
+    technique: [
+      ['Slow-motion shadow strokes', '10 reps'], ['Wall racket-swing drill', '15 reps'],
+      ['Overhead clear shadow with footwork', '12 reps'], ['Serve-shape practice', '15 reps']
+    ]
+  };
+
+  // ---------- Timing ----------
+  function workSeconds(reps) {
+    const r = String(reps);
+    let m;
+    if ((m = r.match(/(\d+)\s*min/))) return Number(m[1]) * 60;
+    if ((m = r.match(/(\d+)s\s*on/))) return Number(m[1]) * 2;
+    if ((m = r.match(/(\d+)s\/side/))) return Number(m[1]) * 2;
+    if ((m = r.match(/(\d+)s\b/))) return Number(m[1]);
+    if ((m = r.match(/(\d+)\s*reps\/side/))) return Number(m[1]) * 2 * 3;
+    if ((m = r.match(/(\d+)\s*reps/))) return Number(m[1]) * 3;
+    if ((m = r.match(/(\d+)\s*m\b/))) return Math.round(Number(m[1]) * 0.5);
+    if ((m = r.match(/(\d+)/))) return Number(m[1]) * 8;
+    return 30;
+  }
+
+  function restSeconds(goal, level, focus, fixed, reps) {
+    if (fixed === 1 || /on \/ \d+s off/.test(reps) || /\d+\s*min/.test(reps)) return 0;
+    let base = goal === 'strength' ? 75 : 30;
+    if (/Explosive|Power/i.test(focus)) base += 15;
+    if (level === 'beginner') base += 15;
+    if (level === 'advanced') base -= 10;
+    return Math.max(15, base);
+  }
+
+  const SCHEDULE = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+  const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  function progressionPlan(goal, level) {
+    const hold = level === 'beginner' ? ' Beginners: repeat Week 1 until it feels easy.' : '';
+    const sets = {
+      agility: [
+        'Learn the patterns: smooth, controlled and low.',
+        'Add 2–3 reps (or 5 s) to each drill, same rest.',
+        'Cut rest by 10 s and move faster, keeping form sharp.',
+        'Deload: drop 1 set from every main drill and polish technique.'
+      ],
+      strength: [
+        'Find loads where the last 2 reps are hard but clean.',
+        'Add 1 rep per set, or about 2.5% load.',
+        'Add 1 set on the big lifts, or about 5% load.',
+        'Deload: 1 set fewer and lighter loads to recover.'
+      ],
+      endurance: [
+        'Set a comfortable base, finishing each session feeling fresh.',
+        'Add about 10% to the durations.',
+        'Add about 10% again, or shorten recovery between intervals.',
+        'Deload: cut volume by a third and enjoy easy movement.'
+      ]
+    }[goal] || [];
+    return sets.map((text, i) => ({ week: i + 1, title: ['Foundation', 'Build', 'Push', 'Deload'][i], text: i === 0 ? text + hold : text }));
+  }
+
+  function generatePlan({ goal, daysPerWeek, level, equipment, lowImpact, weakSpot }) {
     const g = MAIN[goal] ? goal : 'agility';
     const rotation = FOCUS_ROTATIONS[g];
     const library = MAIN[g];
     const scale = LEVEL_SCALE[level] || LEVEL_SCALE.intermediate;
-
+    const noEq = equipment === 'none';
     const days = Math.max(2, Math.min(6, Math.round(daysPerWeek)));
     const weeklyPlan = [];
 
     for (let i = 0; i < days; i++) {
       const focus = rotation[i % rotation.length];
+      const recoveryDay = /Recovery/i.test(focus);
 
       const warm = [WARMUPS[(i * 2) % WARMUPS.length], WARMUPS[(i * 2 + 1) % WARMUPS.length]];
-      const main = library[focus];
+      let main = library[focus].slice();
       const cool = [COOLDOWNS[(i * 2) % COOLDOWNS.length], COOLDOWNS[(i * 2 + 1) % COOLDOWNS.length]];
 
-      const build = (list, phase) => list.map(([name, reps, fixedSets]) => ({
-        name,
-        sets: fixedSets || scale.sets,
-        reps,
-        phase
-      }));
+      // Weak-spot focus: swap the last 2 main drills for targeted ones
+      let weakNames = [];
+      if (weakSpot && WEAK_SPOT[weakSpot] && !recoveryDay) {
+        const pool = WEAK_SPOT[weakSpot];
+        const picks = [pool[(i * 2) % pool.length], pool[(i * 2 + 1) % pool.length]];
+        main = main.slice(0, 4).concat(picks);
+        weakNames = picks.map(p => p[0]);
+      }
 
-      weeklyPlan.push({
-        day: i + 1,
-        focus,
-        exercises: [
-          ...build(warm, 'Warm-up'),
-          ...build(main, 'Main'),
-          ...build(cool, 'Cool-down')
-        ]
+      const build = (list, phase) => list.map(([name0, reps, fixedSets]) => {
+        let name = name0, orig = null, swapNote = '';
+        if (lowImpact) { const a = lowImpactAlt(name); if (a) { orig = orig || name; name = a; swapNote = 'low-impact'; } }
+        if (noEq) {
+          let tag = equipmentTag(name);
+          if (tag !== 'none') { const a = noEquipAlt(name) || noEquipAlt(name0); if (a) { orig = orig || name0; name = a; swapNote = swapNote || 'no equipment'; } }
+        }
+        // Long timed blocks: 1 set (5+ min) or max 2 sets (3-4 min) so sessions stay realistic
+        const mins = (String(reps).match(/(\d+)\s*min/) || [])[1];
+        let sets = fixedSets || scale.sets;
+        if (mins && !fixedSets) sets = Number(mins) >= 5 ? 1 : Math.min(sets, 2);
+        const restSec = phase === 'Main' ? restSeconds(g, level, focus, sets === 1 ? 1 : fixedSets, reps) : 0;
+        // Offer a one-tap alternative if something else is available
+        let alt = null;
+        if (!orig) alt = lowImpactAlt(name) || (equipmentTag(name) !== 'none' ? noEquipAlt(name) : null);
+        return {
+          name, sets, reps, phase, restSec,
+          equipment: equipmentTag(name),
+          alt, original: orig, swapNote,
+          weakSpot: weakNames.includes(name0)
+        };
       });
+
+      const exercises = [...build(warm, 'Warm-up'), ...build(main, 'Main'), ...build(cool, 'Cool-down')];
+      const seen = new Set();
+      exercises.forEach(ex => { if (seen.has(ex.name)) ex.name += ' (variation)'; seen.add(ex.name); });
+
+      // Session length estimate (work + rest, rounded up to 5 min)
+      const secs = exercises.reduce((a, ex) => a + ex.sets * (workSeconds(ex.reps) + ex.restSec), 0);
+      const durationMin = Math.max(20, Math.ceil(secs / 60 / 5) * 5);
+      const equipmentList = [...new Set(exercises.map(e => e.equipment).filter(t => t !== 'none'))].map(t => TAG_LABEL[t]);
+
+      weeklyPlan.push({ day: i + 1, focus, exercises, durationMin, equipmentList });
     }
 
+    // Weekly schedule with rest days placed automatically
+    const slots = SCHEDULE[days];
+    const schedule = DOW.map((dow, idx) => {
+      const k = slots.indexOf(idx);
+      return k >= 0
+        ? { dow, type: 'train', day: weeklyPlan[k].day, focus: weeklyPlan[k].focus }
+        : { dow, type: 'rest', note: 'Rest: walk 20–30 min, stretch, sleep 7–9 h' };
+    });
+
     const note = `${NOTES[g]} Sets shown reflect ${level} level (${scale.repsLabel}).`;
-    return { weeklyPlan, note };
+    return {
+      weeklyPlan, note, schedule,
+      progression: progressionPlan(g, level),
+      options: { equipment: noEq ? 'none' : 'any', lowImpact: !!lowImpact, weakSpot: weakSpot || 'none' }
+    };
   }
 
   global.WorkoutEngine = { generatePlan };
