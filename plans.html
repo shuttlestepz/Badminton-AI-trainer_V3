@@ -297,6 +297,12 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 .section-gap{margin-top:22px}
 @media(max-width:520px){.m-step{flex-direction:column;gap:6px}.m-when{flex:none}.wprog{flex-direction:column;text-align:center}}
 
+/* ---------- Coming soon ---------- */
+.soon-badge{margin-left:auto;font:600 11px 'DM Mono',monospace;color:var(--ss-green);background:rgba(57,224,122,.1);
+  border:1px solid var(--ss-border-2);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.card.soon .reminder-toggle,.card.soon .field,.card.soon .calc-btn{opacity:.4;pointer-events:none;filter:saturate(.6)}
+.card.soon .loc-status{color:var(--ss-text)}
+
 /* ---------- Location / weather ---------- */
 .temp-row{display:flex;gap:10px;align-items:stretch}
 .temp-row input{flex:1;min-width:0}
@@ -665,16 +671,16 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
     <div class="card section-gap result-card" id="m-result"></div>
 
     <!-- 🔔 REMINDERS -->
-    <div class="card section-gap" id="r-card">
-      <h3 class="card-title"><span class="ico">🔔</span> Reminders</h3>
+    <div class="card section-gap soon" id="r-card">
+      <h3 class="card-title"><span class="ico">🔔</span> Reminders <span class="soon-badge">Coming soon 🔜</span></h3>
       <div class="reminder-toggle" style="border-top:none;padding-top:0;margin-top:0"><span>📲 Workout reminders on training days</span><div class="switch" id="r-enable"></div></div>
       <div class="field" style="margin-top:16px">
         <label for="r-time">⏰ Reminder time</label>
         <input type="time" id="r-time" value="18:00">
       </div>
       <div class="reminder-toggle" style="margin-top:0"><span>💧 Hydration nudge 2 hours before</span><div class="switch" id="r-hydr"></div></div>
-      <button class="calc-btn" id="r-save">💾 Save reminders</button>
-      <p class="loc-status" id="r-status">Reminders follow the training days of the plan you built. Build one first. 🏸</p>
+      <button class="calc-btn" id="r-save" disabled>💾 Save reminders</button>
+      <p class="loc-status" id="r-status">Workout and hydration push reminders are coming in a future update. Stay tuned! 🏸🔥</p>
     </div>
   </div>
 </main>
@@ -1491,10 +1497,14 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
   });
 
   // ---------- 🔔 Reminders (push) ----------
+  // Flip to true once the push reminder Cloud Function is deployed (needs the Blaze plan)
+  const REMINDERS_LIVE = false;
   const rEnable = document.getElementById('r-enable'), rHydr = document.getElementById('r-hydr');
-  [rEnable, rHydr].forEach(sw => sw.addEventListener('click', () => sw.classList.toggle('on')));
+  [rEnable, rHydr].forEach(sw => sw.addEventListener('click', () => { if (REMINDERS_LIVE) sw.classList.toggle('on'); }));
+  if (REMINDERS_LIVE) { document.getElementById('r-card').classList.remove('soon'); document.getElementById('r-save').disabled = false; document.querySelector('#r-card .soon-badge').remove(); }
 
   async function initReminders() {
+    if (!REMINDERS_LIVE) return;
     const p = await X.getReminderPrefs();
     if (!p) return;
     rEnable.classList.toggle('on', !!p.enabled);
@@ -1504,6 +1514,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
   }
 
   document.getElementById('r-save').addEventListener('click', async () => {
+    if (!REMINDERS_LIVE) return;
     const status = document.getElementById('r-status');
     const enabled = rEnable.classList.contains('on');
     if (enabled && !(currentWorkoutPlan && currentWorkoutPlan.schedule)) {
