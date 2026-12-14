@@ -1306,6 +1306,39 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 
   async function completeDay(day, st) {
     const today = X.dateKey(), log = workoutLog;
+    try {
+      await X.saveWorkoutLog(log);                       // the server checks this log before paying out
+      const r = await X.claimWorkoutXP({ weekKey: X.weekKey(), day: day.day });
+
+      if (!r.awarded) {
+        // Already claimed / daily limit: still counts as a finished workout, just no new XP
+        if (r.reason === 'already' || r.reason === 'daily-limit' || r.reason === 'daily-cap') {
+          st.xpAwarded = true; st.completedOn = st.completedOn || today;
+          showToast('ℹ️ ' + (r.message || 'No new XP for this one'));
+        } else {
+          showToast('⚠️ ' + (r.message || 'Could not award XP') + ', tick again to retry');
+        }
+        return;
+      }
+
+      log.streak = r.streak; log.bestStreak = Math.max(log.bestStreak || 0, r.streak);
+      log.lastDone = today; log.totalDaysDone = (log.totalDaysDone || 0) + 1;
+      st.xpAwarded = true; st.completedOn = today;
+      setNavXP(r.newXP);
+      showToast(`🎉 Day ${day.day} complete! +${r.xp} XP · 🔥 ${r.streak}-day streak`);
+      if (r.leveledUp) setTimeout(() => showToast(`🆙 LEVEL UP! You're now level ${r.newLevel} 🏆`), 3800);
+    } catch (e) {
+      console.error(e);
+      // The XP function isn't deployed yet (or unreachable): use the old way so XP keeps working
+      const c = String((e && e.code) || '');
+      if (/not-found|internal|unavailable/.test(c)) { await legacyAward(day, st); return; }
+      showToast('⚠️ Could not reach the server, tick the last one again');
+    }
+  }
+
+  // Temporary fallback, used only until the server XP function is deployed
+  async function legacyAward(day, st) {
+    const today = X.dateKey(), log = workoutLog;
     let streak = log.streak || 0;
     if (log.lastDone === today) streak = Math.max(streak, 1);
     else if (log.lastDone && X.dayDiff(today, log.lastDone) <= 2) streak += 1;
@@ -1319,7 +1352,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       setNavXP(r.newXP);
       showToast(`🎉 Day ${day.day} complete! +${xp} XP · 🔥 ${streak}-day streak`);
       if (r.leveledUp) setTimeout(() => showToast(`🆙 LEVEL UP! You're now level ${r.newLevel} 🏆`), 3800);
-    } catch (e) { console.error(e); showToast('⚠️ Could not award XP, tick the last one again'); }
+    } catch (err) { console.error(err); showToast('⚠️ Could not award XP, tick the last one again'); }
   }
 
   document.getElementById('w-days-container').addEventListener('click', async (e) => {
