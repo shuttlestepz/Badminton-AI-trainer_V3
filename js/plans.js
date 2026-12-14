@@ -20,6 +20,7 @@ import { getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js'
 
 const db = getFirestore(getApp());
 
@@ -861,6 +862,18 @@ export function daysDoneThisWeek(log) {
 
 // XP for finishing a workout day: 40 base + 5 per streak day (streak capped at 7)
 export const xpForDay = (streak) => 40 + Math.min(streak, 7) * 5
+
+/* 🛡️ XP is granted by the server (functions/xpAwards.js), never by the browser.
+   FUNCTIONS_REGION must match REGION in xpAwards.js */
+export const FUNCTIONS_REGION = 'asia-south1'
+
+// Ask the server to pay out a finished workout day. Returns:
+//   { awarded:true, xp, newXP, newLevel, leveledUp, streak }  or  { awarded:false, reason, message }
+export async function claimWorkoutXP({ weekKey, day }) {
+  const fn = httpsCallable(getFunctions(getApp(), FUNCTIONS_REGION), 'claimWorkoutXP')
+  const res = await fn({ weekKey, day })
+  return res.data
+}
 
 /* ── Push reminders ────────────────────────────────────────── */
 function urlBase64ToUint8Array(base64) {
