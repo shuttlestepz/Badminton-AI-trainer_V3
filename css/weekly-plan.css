@@ -1,0 +1,32 @@
+.ss-wp-banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin:0 0 18px;border-radius:20px;
+  background:rgba(57,224,122,.08);border:1px solid rgba(57,224,122,.28);backdrop-filter:blur(16px);
+  box-shadow:0 0 30px rgba(57,224,122,.12);color:#F2F5F2}
+.ss-wp-banner.is-done{background:rgba(57,224,122,.14)}
+.ss-wp-banner.is-rest{opacity:.85}
+.ss-wp-ico{font-size:24px}
+.ss-wp-txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.ss-wp-txt small{color:rgba(242,245,242,.6)}
+.ss-wp-cta{background:#39E07A;color:#0B100D;font-weight:700;padding:9px 18px;border-radius:999px;text-decoration:none;
+  box-shadow:0 0 18px rgba(57,224,122,.35);transition:transform .2s}
+.ss-wp-cta:hover{transform:translateY(-1px)}
+
+#trainSeg{display:inline-flex;gap:4px;padding:5px;border-radius:999px;background:rgba(11,16,13,.6);
+  border:1px solid rgba(57,224,122,.22);backdrop-filter:blur(16px);margin-bottom:18px}
+#trainSeg button{border:0;background:transparent;color:rgba(242,245,242,.6);padding:10px 20px;border-radius:999px;
+  font-weight:600;cursor:pointer;transition:all .25s}
+#trainSeg button.on{background:#39E07A;color:#0B100D;box-shadow:0 0 18px rgba(57,224,122,.35)}
+
+#tab-workout{padding:22px;border-radius:24px;background:rgba(11,16,13,.6);border:1px solid rgba(57,224,122,.2);
+  backdrop-filter:blur(16px);color:#F2F5F2}
+.ss-wp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ss-wp-head h3{margin:0}.ss-wp-head span{color:#39E07A;font-weight:700}
+.ss-wp-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:16px}
+.ss-wp-bar i{display:block;height:100%;background:#39E07A;box-shadow:0 0 12px #39E07A;transition:width .4s}
+.ss-wp-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ss-wp-list li{border:1px solid rgba(57,224,122,.15);border-radius:14px;background:rgba(255,255,255,.03);transition:all .2s}
+.ss-wp-list label{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.ss-wp-list label span{flex:1}.ss-wp-list small{color:rgba(242,245,242,.55)}
+.ss-wp-list input{accent-color:#39E07A;width:18px;height:18px}
+.ss-wp-list li.done{border-color:rgba(57,224,122,.5);background:rgba(57,224,122,.1)}
+.ss-wp-list li.done span{text-decoration:line-through;opacity:.7}
+.ss-wp-win,.ss-wp-empty{margin-top:14px;padding:16px;text-align:center;border-radius:16px;background:rgba(57,224,122,.1);color:#F2F5F2}
