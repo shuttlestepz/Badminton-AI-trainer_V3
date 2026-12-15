@@ -6,6 +6,10 @@ link.rel = 'stylesheet'; link.href = 'css/weekly-plan.css'
 document.head.appendChild(link)
 const st = document.createElement('style')
 st.textContent = `.ss-hide{display:none!important}
+.ss-wp-banner,#todayBanner{grid-column:1/-1}
+#trainSeg{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:90;margin:0;white-space:nowrap}
+.ss-train-host::before{content:'';display:block;height:58px;width:100%;flex:0 0 100%;grid-column:1/-1}
+#tab-workout{grid-column:1/-1;max-width:780px;width:100%;margin:0 auto 24px}`
 #trainSeg,#tab-workout,.ss-wp-banner,#todayBanner{grid-column:1/-1}#trainSeg{justify-self:start}`
 document.head.appendChild(st)
 
@@ -35,7 +39,13 @@ if (page.startsWith('dashboard')) run(() => {
 /* 🎯 TRAIN: two parts, CV Footwork | Today's Workout */
 if (page.startsWith('trainer')) run(() => {
   const host = findHost(); if (!host || document.getElementById('trainSeg')) return
-  const parts = [...host.children]                       // your existing CV UI, untouched
+  const parts = [...host.children].filter(el => !el.matches('.pn-wrap,nav,header,script,style,link'))  // your existing CV UI, untouched
+  const seg = document.createElement('div'); seg.id = 'trainSeg'
+  seg.innerHTML = `<button data-tab="cv" class="on">🎯 CV Footwork</button><button data-tab="workout">🏋️ Today's Workout</button>`
+  document.body.appendChild(seg)                         // floating pill under the navbar
+  const wk = document.createElement('section'); wk.id = 'tab-workout'; wk.hidden = true
+  host.classList.add('ss-train-host')
+  host.prepend(wk)// your existing CV UI, untouched
   const seg = document.createElement('div'); seg.id = 'trainSeg'
   seg.innerHTML = `<button data-tab="cv" class="on">🎯 CV Footwork</button><button data-tab="workout">🏋️ Today's Workout</button>`
   const wk = document.createElement('section'); wk.id = 'tab-workout'; wk.hidden = true
