@@ -156,3 +156,12 @@ export async function renderWorkoutPanel(mount, { onComplete } = {}) {
   }
   paint()
 }
+/* Called from plans.html when you tick an exercise there, so the Dashboard banner and Train tab stay in sync */
+export async function mirrorTick(dayNo, exName, on) {
+  const active = await getActivePlan()
+  const t = getTodayWorkout(active)
+  if (!t || t.rest || t.dayNo !== dayNo) return
+  const i = t.exercises.findIndex(e => e.name === exName)
+  if (i < 0) return
+  await toggleExercise(active, i, on)
+}
