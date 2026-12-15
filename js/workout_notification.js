@@ -9,8 +9,7 @@ const st = document.createElement('style')
 st.textContent = `.ss-hide{display:none!important}
 .ss-wp-banner,#todayBanner{grid-column:1/-1}
 #trainSeg{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:90;margin:0;white-space:nowrap}
-.ss-train-host::before{content:'';display:block;height:58px;width:100%;flex:0 0 100%;grid-column:1/-1}
-#tab-workout{grid-column:1/-1;max-width:780px;width:100%;margin:0 auto 24px}`
+#tab-workout{position:relative;z-index:2;max-width:780px;width:calc(100% - 32px);margin:150px auto 60px}`
 document.head.appendChild(st)
 
 const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase()
@@ -37,22 +36,25 @@ if (page.startsWith('dashboard')) run(() => {
 })
 
 /* 🎯 TRAIN: two parts, CV Footwork | Today's Workout */
+const KEEP = 'script,style,link,noscript,.pn-wrap,.pn-bg,.global-bg,#trainSeg,#tab-workout,#toast,.modal'
+
 if (page.startsWith('trainer')) run(() => {
-  const host = findHost(); if (!host || document.getElementById('trainSeg')) return
-  const parts = [...host.children].filter(el => !el.matches('.pn-wrap,nav,header,script,style,link'))  // your existing CV UI, untouched
+  if (document.getElementById('trainSeg')) return
 
   const seg = document.createElement('div'); seg.id = 'trainSeg'
   seg.innerHTML = `<button data-tab="cv" class="on">🎯 CV Footwork</button><button data-tab="workout">🏋️ Today's Workout</button>`
-  document.body.appendChild(seg)                         // floating pill under the navbar
+  document.body.appendChild(seg)
 
   const wk = document.createElement('section'); wk.id = 'tab-workout'; wk.hidden = true
-  host.classList.add('ss-train-host')
-  host.prepend(wk)
+  document.body.appendChild(wk)
 
   const show = tab => {
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab))
-    parts.forEach(el => el.classList.toggle('ss-hide', tab !== 'cv'))
     wk.hidden = tab !== 'workout'
+    // CV screen = everything else on the page. Hide it only while the workout tab is open.
+    ;[...document.body.children].forEach(el => {
+      if (!el.matches(KEEP)) el.classList.toggle('ss-hide', tab === 'workout')
+    })
     history.replaceState(null, '', tab === 'workout' ? '#workout' : location.pathname)
   }
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab) })
