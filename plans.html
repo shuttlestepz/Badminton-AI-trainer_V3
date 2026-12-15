@@ -708,6 +708,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 <script type="module">
   import DB from './js/database.js'
   import * as X from './js/plans.js'
+  import { getActivePlan, lockWeeklyPlan, mirrorTick } from './js/weekly-plan.js'
 
   function showToast(message) {
     const toast = document.getElementById('toast');
@@ -1203,9 +1204,16 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       goal: getWorkoutGoal(), daysPerWeek, level: getWorkoutLevel(),
       weakSpot: getWorkoutWeak(), equipment: getWorkoutEquip(), lowImpact: getWorkoutImpact() === 'low'
     });
-
+    const existing = await getActivePlan();
+    if (existing && !confirm("🔒 You already have a plan locked for this week. Replace it? Today's progress will reset.")) {
+      renderWorkoutResult(existing.plan);
+      showToast('🔒 Kept your locked plan');
+      return;
+    }
+    try { await lockWeeklyPlan(plan, { replace: true }); }
+    catch (e) { console.error(e); showToast('⚠️ Could not lock plan'); }
     renderWorkoutResult(plan);
-    try { await DB.savePlan('workout', plan); showToast('✅ Workout plan saved!'); }
+    try { await DB.savePlan('workout', plan); showToast('🔒 Plan locked for this week!'); }
     catch (e) { console.error(e); showToast('⚠️ Could not save plan'); }
   });
 
@@ -1372,6 +1380,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
     const at = st.done.indexOf(ex.name), on = at < 0;
     if (on) st.done.push(ex.name); else st.done.splice(at, 1);
     btn.classList.toggle('on', on);
+    mirrorTick(day.day, ex.name, on).catch(() => {});
     btn.closest('.exercise-row').classList.toggle('done', on);
     const n = list.filter(x => st.done.includes(x.name)).length;
     if (n === list.length && !st.xpAwarded) {
@@ -1580,7 +1589,15 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
   DB.onAuthReady((user) => {
     if (!user) { window.location.href = 'login.html'; return; }
     loadNavXP(user);
-    X.getWorkoutLog().then(l => { workoutLog = l; if (currentWorkoutPlan) renderWorkoutResult(currentWorkoutPlan); });
+      X.getWorkoutLog().then(async l => {
+      workoutLog = l;
+      if (currentWorkoutPlan) { renderWorkoutResult(currentWorkoutPlan); return; }
+      const active = await getActivePlan(user.uid);
+      if (active) {
+        renderWorkoutResult(active.plan);
+        showToast('🔒 Your plan for this week is locked in!');
+      }
+    });
     loadCoachTips();
     initReminders();
 
