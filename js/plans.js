@@ -1074,10 +1074,37 @@ function pdfClean(s) {
 const pdfDate = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 const pdfSlug = (s) => pdfClean(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Plan'
 
-function pdfHeader(doc) {
-  doc.setFillColor(...PDF_C.green); doc.circle(M + 6, 18, 6, 'F')
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255)
-  doc.text('SS', M + 6, 19.3, { align: 'center' })
+// Load the exact site logo once and embed it into generated PDFs.
+let _pdfLogoPromise = null
+function loadPdfLogo() {
+  if (!_pdfLogoPromise) {
+    _pdfLogoPromise = new Promise((resolve) => {
+      const img = new Image()
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas')
+          canvas.width = img.naturalWidth || 192
+          canvas.height = img.naturalHeight || 192
+          const ctx = canvas.getContext('2d')
+          if (!ctx) { resolve(null); return }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          resolve(canvas.toDataURL('image/png'))
+        } catch (e) { console.warn('[PDF] Could not embed ShuttleStepz logo:', e); resolve(null) }
+      }
+      img.onerror = () => resolve(null)
+      img.src = new URL('icon/icon-192.png', document.baseURI).href
+    })
+  }
+  return _pdfLogoPromise
+}
+
+function pdfHeader(doc, logo) {
+  if (logo) doc.addImage(logo, 'PNG', M, 12, 12, 12)
+  else {
+    doc.setFillColor(...PDF_C.green); doc.circle(M + 6, 18, 6, 'F')
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255)
+    doc.text('SS', M + 6, 19.3, { align: 'center' })
+  }
   doc.setFontSize(15); doc.setTextColor(...PDF_C.dark); doc.text('ShuttleStepz', M + 16, 17.4)
   doc.setFontSize(6.5); doc.setTextColor(...PDF_C.green); doc.text('AI BADMINTON TRAINER', M + 16, 21.8, { charSpace: 0.6 })
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...PDF_C.muted)
@@ -1085,8 +1112,9 @@ function pdfHeader(doc) {
   doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.9); doc.line(M, 27, PW - M, 27)
 }
 
-function pdfMiniHeader(doc) {
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.green); doc.text('ShuttleStepz', M, 12)
+function pdfMiniHeader(doc, logo) {
+  if (logo) doc.addImage(logo, 'PNG', M, 6, 7, 7)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.green); doc.text('ShuttleStepz', M + (logo ? 10 : 0), 12)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted); doc.text(pdfDate(), PW - M, 12, { align: 'right' })
   doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.6); doc.line(M, 15, PW - M, 15)
 }
@@ -1111,9 +1139,9 @@ function pdfTitle(doc, dark, green, y) {
   doc.setTextColor(...PDF_C.green); doc.text(green, M + doc.getTextWidth(dark), y)
 }
 
-function buildDayPdf(jsPDF, { plan, day, list }) {
+async function buildDayPdf(jsPDF, { plan, day, list }, logo) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  pdfHeader(doc)
+  pdfHeader(doc, logo)
   pdfTitle(doc, `Day ${day.day} · `, pdfClean(day.focus), 40)
 
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.muted)
@@ -1172,7 +1200,7 @@ function buildDayPdf(jsPDF, { plan, day, list }) {
   })
 
   let y = doc.lastAutoTable.finalY + 9
-  if (y > 262) { doc.addPage(); pdfMiniHeader(doc); y = 26 }
+  if (y > 262) { doc.addPage(); pdfMiniHeader(doc, logo); y = 26 }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted); doc.text('SESSION NOTES', M, y, { charSpace: 0.5 })
   doc.setDrawColor(...PDF_C.rule); doc.setLineWidth(0.3)
   doc.line(M, y + 8, PW - M, y + 8); doc.line(M, y + 16, PW - M, y + 16)
@@ -1185,9 +1213,9 @@ function buildDayPdf(jsPDF, { plan, day, list }) {
   return doc
 }
 
-function buildWeekPdf(jsPDF, { plan, listFor }) {
+async function buildWeekPdf(jsPDF, { plan, listFor }, logo) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  pdfHeader(doc)
+  pdfHeader(doc, logo)
   const n = plan.weeklyPlan.length
   pdfTitle(doc, 'My Weekly ', 'Training Plan', 40)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.muted)
@@ -1215,7 +1243,7 @@ function buildWeekPdf(jsPDF, { plan, listFor }) {
   plan.weeklyPlan.forEach((day) => {
     const list = listFor(day)
     const need = 8 + list.length * 5.5 + 2
-    if (y + need > LIMIT) { doc.addPage(); pdfMiniHeader(doc); y = 21 }
+    if (y + need > LIMIT) { doc.addPage(); pdfMiniHeader(doc, logo); y = 21 }
 
     doc.setFillColor(...PDF_C.green); doc.rect(M, y, CW, 8, 'F')
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255, 255, 255)
@@ -1266,7 +1294,7 @@ function buildWeekPdf(jsPDF, { plan, listFor }) {
   return doc
 }
 
-function buildMatchPdf(jsPDF, p) {
+async function buildMatchPdf(jsPDF, p, logo) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   pdfHeader(doc)
   pdfTitle(doc, '', pdfClean(p.title).replace(/!+$/, ''), 40)
@@ -1279,7 +1307,7 @@ function buildMatchPdf(jsPDF, p) {
 
   let y = 53
   const LIMIT = 282
-  const newPage = () => { doc.addPage(); pdfMiniHeader(doc); y = 22 }
+  const newPage = () => { doc.addPage(); pdfMiniHeader(doc, logo); y = 22 }
   blocks.forEach(b => {
     doc.setFontSize(9.5)
     const lines = b.items.map(i => doc.splitTextToSize('-  ' + pdfClean(i), CW - 10))
@@ -1331,14 +1359,20 @@ const pdfFileName = (slug) => `ShuttleStepz-${pdfSlug(slug)}.pdf`
 // Called from plans.html:  X.downloadDayPdf({ plan, day, list }) etc.
 export async function downloadDayPdf(data) {
   const jsPDF = await getJsPDF()
-  buildDayPdf(jsPDF, data).save(pdfFileName(`Day ${data.day.day} ${data.day.focus}`))
+  const logo = await loadPdfLogo()
+  const doc = await buildDayPdf(jsPDF, data, logo)
+  doc.save(pdfFileName(`Day ${data.day.day} ${data.day.focus}`))
 }
 export async function downloadWeekPdf(data) {
   const jsPDF = await getJsPDF()
-  buildWeekPdf(jsPDF, data).save(pdfFileName('Weekly Training Plan'))
+  const logo = await loadPdfLogo()
+  const doc = await buildWeekPdf(jsPDF, data, logo)
+  doc.save(pdfFileName('Weekly Training Plan'))
 }
 export async function downloadMatchPdf(p) {
   const jsPDF = await getJsPDF()
-  buildMatchPdf(jsPDF, p).save(pdfFileName('Match Day Plan'))
+  const logo = await loadPdfLogo()
+  const doc = await buildMatchPdf(jsPDF, p, logo)
+  doc.save(pdfFileName('Match Day Plan'))
 }
 // ===== PDF END =====
