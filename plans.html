@@ -363,7 +363,7 @@ button.sched-cell:hover{border-color:var(--ss-green)}
 
   .pp-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:3px solid #1FA85A}
   .pp-brand{display:flex;align-items:center;gap:10px}
-  .pp-brand img{width:36px;height:36px;border-radius:50%;border:1.5px solid #1FA85A}
+  .pp-brand img{display:block;width:36px;height:36px;object-fit:contain;border-radius:50%;border:1.5px solid #1FA85A}
   .pp-brand b{font-size:17px;letter-spacing:-.2px}
   .pp-brand em{display:block;font:500 9px 'DM Mono',monospace;color:#1FA85A;font-style:normal;letter-spacing:.12em;text-transform:uppercase}
   .pp-date{font:500 11px 'DM Mono',monospace;color:#555}
@@ -1127,12 +1127,21 @@ button.sched-cell:hover{border-color:var(--ss-green)}
       ${sheetFixedFooter()}`;
   }
 
-  function printHtml(html) {
+  async function printHtml(html) {
     const root = document.getElementById('print-root');
     root.innerHTML = html;
     const clear = () => { root.innerHTML = ''; window.removeEventListener('afterprint', clear); };
     window.addEventListener('afterprint', clear);
-    setTimeout(() => window.print(), 80);
+    // Wait for the logo to finish decoding before opening the print dialog.
+    await Promise.all([...root.querySelectorAll('img')].map(img => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      if (typeof img.decode === 'function') return img.decode().catch(() => {});
+      return new Promise(resolve => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+    }));
+    window.print();
   }
 
   document.getElementById('w-days-container').addEventListener('click', (e) => {
