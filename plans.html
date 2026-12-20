@@ -254,6 +254,32 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 .wprog span{display:block;font:400 11.5px 'DM Mono',monospace;color:var(--ss-muted);margin-top:3px}
 .wprog small{display:block;font:500 11px 'DM Mono',monospace;color:var(--ss-green);margin-top:4px}
 
+/* ---------- Day pager (one day at a time) ---------- */
+button.sched-cell{font:inherit;color:inherit;cursor:pointer;transition:var(--trans)}
+button.sched-cell:hover{border-color:var(--ss-green)}
+.sched-cell.sel{box-shadow:0 0 0 2px var(--ss-green),0 0 18px rgba(57,224,122,.35);transform:translateY(-2px)}
+.sched-cell.today small{color:var(--ss-green)}
+.sched-cell.today small::after{content:' •'}
+.pager{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.pg-btn{all:unset;cursor:pointer;width:44px;height:44px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-size:16px;
+  color:var(--ss-green);background:var(--ss-glass);border:1px solid var(--ss-border-2);transition:var(--trans);-webkit-tap-highlight-color:transparent}
+.pg-btn:hover{background:rgba(57,224,122,.14);box-shadow:0 0 16px var(--ss-glow)}
+.pg-btn:active{transform:scale(.92)}
+.pg-btn[disabled]{opacity:.28;pointer-events:none}
+.pg-title{flex:1;text-align:center;min-width:0}
+.pg-title b{display:block;font-size:18px;letter-spacing:-.2px}
+.pg-title span{display:block;font:400 11.5px 'DM Mono',monospace;color:var(--ss-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-card.is-off{display:none}
+.day-card.slide-in{animation:fadeUp .3s both}
+.rest-card{text-align:center;padding:34px 20px}
+.rest-card .rest-emoji{font-size:48px;margin-bottom:6px;filter:drop-shadow(0 0 16px rgba(57,224,122,.3))}
+.rest-card h4{margin:0 0 6px;font-size:18px}
+.rest-card p{margin:0 auto 14px;max-width:340px;color:var(--ss-muted);font-size:13px;line-height:1.6}
+.rest-card ul{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.rest-card li{font:500 12px 'DM Mono',monospace;padding:7px 13px;border-radius:999px;background:rgba(57,224,122,.08);border:1px solid var(--ss-border)}
+.pg-link{all:unset;cursor:pointer;font:600 12.5px 'DM Mono',monospace;color:var(--ss-green);padding:9px 16px;border-radius:999px;border:1px solid var(--ss-border-2);transition:var(--trans)}
+.pg-link:hover{background:rgba(57,224,122,.12);box-shadow:0 0 14px rgba(57,224,122,.2)}
+
 /* ---------- Share modal ---------- */
 .modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,9,7,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .modal.open{display:flex;animation:fadeUp .25s both}
@@ -316,10 +342,12 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
   background:rgba(57,224,122,.08);border:1px solid var(--ss-border)}
 
 /* ---------- Print buttons ---------- */
+.pdf-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font:500 11px 'DM Mono',monospace;color:var(--ss-green);background:rgba(57,224,122,.08);border:1px solid var(--ss-border);transition:var(--trans)}
 .print-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
   font:500 11px 'DM Mono',monospace;color:var(--ss-green);background:rgba(57,224,122,.08);border:1px solid var(--ss-border);transition:var(--trans)}
+.pdf-btn:hover{background:rgba(57,224,122,.18);border-color:var(--ss-green);box-shadow:0 0 14px rgba(57,224,122,.2)}
 .print-btn:hover{background:rgba(57,224,122,.18);border-color:var(--ss-green);box-shadow:0 0 14px rgba(57,224,122,.2)}
-.day-head-right{display:flex;align-items:center;gap:10px}
+.day-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .week-print{background:transparent;color:var(--ss-green);border:1px solid var(--ss-green);box-shadow:none;margin-top:18px}
 .week-print:hover{background:rgba(57,224,122,.12);color:var(--ss-green)}
 
@@ -644,7 +672,8 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
         <div id="w-schedule"></div>
         <div id="w-days-container"></div>
         <div id="w-progression"></div>
-        <button class="calc-btn week-print" id="w-print-week">🖨️ Print full week (1 page)</button>
+        <button class="calc-btn week-print" id="w-print-week">🖨️ Print full week</button>
+        <button class="calc-btn week-print" id="w-pdf-week" style="margin-top:10px">📄 Download full week (PDF)</button>
         <button class="calc-btn week-print" id="w-share" style="margin-top:10px">📤 Share plan with a friend</button>
         <p class="plan-note" id="w-note"></p>
       </div>
@@ -708,7 +737,6 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 <script type="module">
   import DB from './js/database.js'
   import * as X from './js/plans.js'
-  import { getActivePlan, lockWeeklyPlan, mirrorTick } from './js/weekly-plan.js'
 
   function showToast(message) {
     const toast = document.getElementById('toast');
@@ -1119,21 +1147,63 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
 
   const TAG_LABEL = { weights: 'weights', machine: 'machine', band: 'band', gear: 'gear', court: 'court/cones' };
 
+  // ---------- One-day-at-a-time pager ----------
+  const DOW_FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+  let activeSlot = 0, lastPlanRef = null;
+  const todaySlot = () => (new Date().getDay() + 6) % 7;   // Mon = 0
+
+  function buildSlots(plan) {
+    if (plan.schedule && plan.schedule.length) {
+      return plan.schedule.map(c => ({ short: c.dow, label: DOW_FULL[c.dow] || c.dow, type: c.type, day: c.day, focus: c.focus }));
+    }
+    return plan.weeklyPlan.map(d => ({ short: 'D' + d.day, label: 'Day ' + d.day, type: 'train', day: d.day, focus: d.focus }));
+  }
+
+  function showSlot(i) {
+    if (!currentWorkoutPlan) return;
+    const slots = buildSlots(currentWorkoutPlan);
+    i = Math.max(0, Math.min(slots.length - 1, i));
+    const changed = i !== activeSlot;
+    activeSlot = i;
+
+    document.querySelectorAll('#w-days-container .day-card').forEach(c => {
+      const on = Number(c.dataset.slot) === i;
+      c.classList.toggle('is-off', !on);
+      if (on && changed) { c.classList.remove('slide-in'); void c.offsetWidth; c.classList.add('slide-in'); }
+    });
+    document.querySelectorAll('#w-schedule .sched-cell').forEach(c => c.classList.toggle('sel', Number(c.dataset.slot) === i));
+
+    const s = slots[i];
+    const isToday = !!(currentWorkoutPlan.schedule && currentWorkoutPlan.schedule.length) && i === todaySlot();
+    const title = document.getElementById('pg-title');
+    if (title) title.innerHTML = `<b>${esc(s.label)}${isToday ? ' · Today' : ''}</b><span>${s.type === 'train' ? 'Day ' + esc(s.day) + ' · ' + esc(s.focus) : '😴 Rest day'}</span>`;
+    const prev = document.getElementById('pg-prev'), next = document.getElementById('pg-next');
+    if (prev) prev.disabled = i === 0;
+    if (next) next.disabled = i === slots.length - 1;
+  }
+
   function renderWorkoutResult(plan) {
     currentWorkoutPlan = plan;
 
-    // Weekly schedule strip (rest days placed automatically)
-    const schedEl = document.getElementById('w-schedule');
-    schedEl.innerHTML = (plan.schedule && plan.schedule.length)
-      ? `<div class="sched">${plan.schedule.map(c => `
-          <div class="sched-cell ${c.type}" title="${esc(c.type === 'train' ? c.focus : c.note)}">
-            <small>${esc(c.dow)}</small><b>${c.type === 'train' ? 'D' + esc(c.day) : '😴'}</b>
-          </div>`).join('')}</div>
-        <p class="rest-tip">😴 Rest days: walk 20–30 min, stretch lightly and sleep 7–9 hours. Recovery is where you get faster. 🔋</p>`
-      : '';
+    const slots = buildSlots(plan);
+    const hasSched = !!(plan.schedule && plan.schedule.length);
+    if (plan !== lastPlanRef) { lastPlanRef = plan; activeSlot = hasSched ? todaySlot() : 0; }
+    activeSlot = Math.max(0, Math.min(activeSlot, slots.length - 1));
 
-    const container = document.getElementById('w-days-container');
-    container.innerHTML = plan.weeklyPlan.map(day => {
+    // Weekday strip (tap a day) + arrows (◀ ▶)
+    const schedEl = document.getElementById('w-schedule');
+    schedEl.innerHTML = `
+      ${hasSched ? `<div class="sched">${slots.map((s, i) => `
+        <button type="button" class="sched-cell ${s.type}${hasSched && i === todaySlot() ? ' today' : ''}" data-slot="${i}" title="${esc(s.type === 'train' ? s.focus : 'Rest day')}">
+          <small>${esc(s.short)}</small><b>${s.type === 'train' ? 'D' + esc(s.day) : '😴'}</b>
+        </button>`).join('')}</div>` : ''}
+      <div class="pager">
+        <button type="button" class="pg-btn" id="pg-prev" data-dir="-1" aria-label="Previous day">◀</button>
+        <div class="pg-title" id="pg-title"></div>
+        <button type="button" class="pg-btn" id="pg-next" data-dir="1" aria-label="Next day">▶</button>
+      </div>`;
+
+    const dayCardHTML = (day, si) => {
       const list = getDayExercises(day);
       const time = day.durationMin ? `⏱️ ~${esc(day.durationMin)} min · ` : '';
       const gear = (day.equipmentList && day.equipmentList.length) ? ` · 🧰 ${esc(day.equipmentList.join(', '))}` : ' · 🙌 No equipment';
@@ -1152,13 +1222,34 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       const doneCount = list.filter(e => isDone(day.day, e.name)).length;
       const donePct = list.length ? Math.round(doneCount / list.length * 100) : 0;
       return `
-        <div class="day-card${doneCount === list.length && doneCount ? ' complete' : ''}" data-day="${esc(day.day)}">
-          <div class="day-header"><span class="day-num">Day ${esc(day.day)}</span><span class="day-head-right"><span class="day-focus">${esc(day.focus)}</span><button class="print-btn" data-day="${esc(day.day)}" title="Print this day">🖨️ Print</button></span></div>
+        <div class="day-card is-off${doneCount === list.length && doneCount ? ' complete' : ''}" data-day="${esc(day.day)}" data-slot="${si}">
+          <div class="day-header"><span class="day-num">Day ${esc(day.day)}</span><span class="day-head-right"><span class="day-focus">${esc(day.focus)}</span><button class="print-btn" data-day="${esc(day.day)}" title="Print this day">🖨️ Print</button><button class="pdf-btn" data-day="${esc(day.day)}" title="Download this day as a PDF">📄 PDF</button></span></div>
           <div class="day-meta">${time}💪 ${list.length} exercises${gear}</div>
           <div class="day-prog"><i style="width:${donePct}%"></i></div>
           <span class="day-prog-txt">${doneCount === list.length && doneCount ? '🎉 Day complete!' : doneCount + '/' + list.length + ' done'}</span>
           ${rows}
         </div>`;
+    };
+
+    const restCardHTML = (s, si) => {
+      const next = slots.slice(si + 1).findIndex(x => x.type === 'train');
+      const nextSlot = next >= 0 ? slots[si + 1 + next] : null;
+      return `
+        <div class="day-card rest-card is-off" data-slot="${si}">
+          <div class="rest-emoji">😴</div>
+          <h4>Rest day · ${esc(s.label)}</h4>
+          <p>Recovery is where you get faster. Let your legs rebuild today. 🔋</p>
+          <ul><li>🚶 Walk 20–30 min</li><li>🧘 Light stretching</li><li>💧 Sip water all day</li><li>😴 Sleep 7–9 h</li></ul>
+          ${nextSlot ? `<button type="button" class="pg-link" data-goto="${si + 1 + next}">Next: ${esc(nextSlot.label)} · ${esc(nextSlot.focus)} ▶</button>` : ''}
+        </div>`;
+    };
+
+    document.getElementById('w-days-container').innerHTML = slots.map((s, si) => {
+      if (s.type === 'train') {
+        const day = plan.weeklyPlan.find(d => d.day === s.day);
+        return day ? dayCardHTML(day, si) : '';
+      }
+      return restCardHTML(s, si);
     }).join('');
 
     // 4-week progression
@@ -1168,6 +1259,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       : '';
 
     document.getElementById('w-note').textContent = plan.note;
+    showSlot(activeSlot);
     refreshProgressUI();
     document.getElementById('w-result').style.display = 'block';
 
@@ -1176,6 +1268,67 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       value: getDayExercises(day).reduce((a, ex) => a + (Number(ex.sets) || 0), 0)
     })));
   }
+
+  // 📄 Download as PDF (built in the browser, nothing is stored)
+  async function runPdf(label, make, fallbackPrint) {
+    showToast('📄 Preparing your PDF...');
+    try { await make(); showToast('✅ ' + label + ' downloaded'); }
+    catch (e) {
+      console.error(e);
+      showToast('⚠️ Could not make the PDF, opening the print dialog instead');
+      if (fallbackPrint) setTimeout(fallbackPrint, 600);
+    }
+  }
+  document.getElementById('w-days-container').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pdf-btn');
+    if (!btn || !currentWorkoutPlan) return;
+    const day = currentWorkoutPlan.weeklyPlan.find(d => String(d.day) === btn.dataset.day);
+    if (!day) return;
+    const plan = currentWorkoutPlan;
+    runPdf('Day ' + day.day + ' PDF', () => X.downloadDayPdf({ plan, day, list: getDayExercises(day) }), () => printHtml(buildDaySheet(plan, day)));
+  });
+  document.getElementById('w-pdf-week').addEventListener('click', () => {
+    if (!currentWorkoutPlan) return;
+    const plan = currentWorkoutPlan;
+    runPdf('Weekly plan PDF', () => X.downloadWeekPdf({ plan, listFor: getDayExercises }), () => printHtml(buildWeekSheet(plan)));
+  });
+  document.getElementById('m-result').addEventListener('click', (e) => {
+    if (!e.target.closest('#m-pdf') || !currentMatchPlan) return;
+    runPdf('Match plan PDF', () => X.downloadMatchPdf(currentMatchPlan));
+  });
+
+  // ◀ ▶ arrows, weekday chips, "Next:" link
+  document.getElementById('w-schedule').addEventListener('click', (e) => {
+    const cell = e.target.closest('.sched-cell[data-slot]');
+    if (cell) { showSlot(Number(cell.dataset.slot)); return; }
+    const arrow = e.target.closest('.pg-btn[data-dir]');
+    if (arrow && !arrow.disabled) showSlot(activeSlot + Number(arrow.dataset.dir));
+  });
+  document.getElementById('w-days-container').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-goto]');
+    if (go) showSlot(Number(go.dataset.goto));
+  });
+
+  // 👉 Swipe left/right on the day card (phones)
+  (function () {
+    const box = document.getElementById('w-days-container');
+    let sx = 0, sy = 0, tracking = false;
+    box.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; tracking = true; }, { passive: true });
+    box.addEventListener('touchend', (e) => {
+      if (!tracking) return; tracking = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 50) showSlot(activeSlot + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  })();
+
+  // ⌨️ Arrow keys on desktop (only while the Workout tab is open and no field is focused)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (!document.getElementById('panel-workout').classList.contains('active')) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+    if (!currentWorkoutPlan) return;
+    showSlot(activeSlot + (e.key === 'ArrowRight' ? 1 : -1));
+  });
 
   // 🔄 One-tap exercise swap (low-impact / no-equipment alternative, tap again to undo)
   document.getElementById('w-days-container').addEventListener('click', (e) => {
@@ -1204,16 +1357,9 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       goal: getWorkoutGoal(), daysPerWeek, level: getWorkoutLevel(),
       weakSpot: getWorkoutWeak(), equipment: getWorkoutEquip(), lowImpact: getWorkoutImpact() === 'low'
     });
-    const existing = await getActivePlan();
-    if (existing && !confirm("🔒 You already have a plan locked for this week. Replace it? Today's progress will reset.")) {
-      renderWorkoutResult(existing.plan);
-      showToast('🔒 Kept your locked plan');
-      return;
-    }
-    try { await lockWeeklyPlan(plan, { replace: true }); }
-    catch (e) { console.error(e); showToast('⚠️ Could not lock plan'); }
+
     renderWorkoutResult(plan);
-    try { await DB.savePlan('workout', plan); showToast('🔒 Plan locked for this week!'); }
+    try { await DB.savePlan('workout', plan); showToast('✅ Workout plan saved!'); }
     catch (e) { console.error(e); showToast('⚠️ Could not save plan'); }
   });
 
@@ -1380,7 +1526,6 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
     const at = st.done.indexOf(ex.name), on = at < 0;
     if (on) st.done.push(ex.name); else st.done.splice(at, 1);
     btn.classList.toggle('on', on);
-    mirrorTick(day.day, ex.name, on).catch(() => {});
     btn.closest('.exercise-row').classList.toggle('done', on);
     const n = list.filter(x => st.done.includes(x.name)).length;
     if (n === list.length && !st.xpAwarded) {
@@ -1458,7 +1603,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       : `<div class="m-step"><div class="m-when">${st.icon} ${esc(st.when)}</div><div class="m-body"><b>${esc(st.title)}</b>${ul(st.items)}</div></div>`).join('');
     const el = document.getElementById('m-result');
     el.innerHTML = `
-      <h3 class="card-title"><span class="ico">🏟️</span> ${esc(p.title)} <button class="print-btn" id="m-print" style="margin-left:auto">🖨️ Print</button></h3>
+      <h3 class="card-title"><span class="ico">🏟️</span> ${esc(p.title)} <button class="print-btn" id="m-print" style="margin-left:auto">🖨️ Print</button><button class="pdf-btn" id="m-pdf">📄 PDF</button></h3>
       ${steps}
       <div class="m-warm"><h4>🔥 15-min activation warm-up</h4>
         ${p.warmup.map(w => `<div class="exercise-row"><div class="ex-name">${esc(w.name)}</div><div class="ex-detail">${esc(w.reps)}</div></div>`).join('')}
@@ -1589,15 +1734,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
   DB.onAuthReady((user) => {
     if (!user) { window.location.href = 'login.html'; return; }
     loadNavXP(user);
-      X.getWorkoutLog().then(async l => {
-      workoutLog = l;
-      if (currentWorkoutPlan) { renderWorkoutResult(currentWorkoutPlan); return; }
-      const active = await getActivePlan(user.uid);
-      if (active) {
-        renderWorkoutResult(active.plan);
-        showToast('🔒 Your plan for this week is locked in!');
-      }
-    });
+    X.getWorkoutLog().then(l => { workoutLog = l; if (currentWorkoutPlan) renderWorkoutResult(currentWorkoutPlan); });
     loadCoachTips();
     initReminders();
 
@@ -1620,16 +1757,7 @@ input[type="number"]:focus,input[type="time"]:focus{outline:none;border-color:va
       });
     });
   });
-</script
-/* Called from plans.html when you tick an exercise there, so the Dashboard banner and Train tab stay in sync */
-export async function mirrorTick(dayNo, exName, on) {
-  const active = await getActivePlan()
-  const t = getTodayWorkout(active)
-  if (!t || t.rest || t.dayNo !== dayNo) return
-  const i = t.exercises.findIndex(e => e.name === exName)
-  if (i < 0) return
-  await toggleExercise(active, i, on)
-}
+</script>
 
 </body>
 </html>
