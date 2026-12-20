@@ -6,6 +6,7 @@
      PART 2 · Extras    → exports used by plans.html:
                           workout log (check-offs, streak, XP), push reminders,
                           AI coach tips, share links, friends, units
+     PART 3 · PDF       → downloadDayPdf / downloadWeekPdf / downloadMatchPdf
 
    Load it in plans.html as a module script (type="module", src="js/plans.js")
    and read the extras with:  import * as X from './js/plans.js'
@@ -1024,3 +1025,320 @@ export const toKg = (v, mass) => mass === 'lb' ? v * KG_PER_LB : v
 export const fromKg = (kg, mass) => mass === 'lb' ? kg / KG_PER_LB : kg
 export const toC = (v, temp) => temp === 'F' ? (v - 32) * 5 / 9 : v
 export const fromC = (c, temp) => temp === 'F' ? c * 9 / 5 + 32 : c
+
+/* ============================================================
+   PART 3 · PDF DOWNLOADS (day sheet, week sheet, match plan)
+   Built with jsPDF (loaded on demand from cdnjs, only when a
+   player taps a PDF button). Nothing is stored anywhere.
+   ============================================================ */
+
+// ===== PDF START =====
+const PDF_C = {
+  green: [31, 168, 90], dark: [15, 26, 19], muted: [90, 107, 96], tint: [241, 251, 245],
+  tintLine: [191, 233, 208], line: [214, 234, 221], zebra: [246, 252, 248], rule: [181, 196, 186],
+}
+const PW = 210, M = 12, CW = 186
+const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+const AUTOTABLE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js'
+
+const _pdfLoads = {}
+function loadScriptOnce(src) {
+  if (!_pdfLoads[src]) {
+    _pdfLoads[src] = new Promise((resolve, reject) => {
+      const s = document.createElement('script')
+      const timer = setTimeout(() => { delete _pdfLoads[src]; reject(new Error('PDF library took too long to load')) }, 15000)
+      s.src = src; s.async = true
+      s.onload = () => { clearTimeout(timer); resolve() }
+      s.onerror = () => { clearTimeout(timer); delete _pdfLoads[src]; reject(new Error('Could not load the PDF library')) }
+      document.head.appendChild(s)
+    })
+  }
+  return _pdfLoads[src]
+}
+
+async function getJsPDF() {
+  if (!(window.jspdf && window.jspdf.jsPDF)) await loadScriptOnce(JSPDF_URL)
+  const probe = new window.jspdf.jsPDF()
+  if (typeof probe.autoTable !== 'function') await loadScriptOnce(AUTOTABLE_URL)
+  return window.jspdf.jsPDF
+}
+
+// The built-in PDF fonts can't show emoji or exotic symbols, so strip/replace them
+function pdfClean(s) {
+  return String(s == null ? '' : s)
+    .replace(/[≈]/g, '~').replace(/[→➜▶]/g, '>').replace(/[‐‑‒]/g, '-')
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, '')
+    .replace(/\s+/g, ' ').trim()
+}
+const pdfDate = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+const pdfSlug = (s) => pdfClean(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Plan'
+
+function pdfHeader(doc) {
+  doc.setFillColor(...PDF_C.green); doc.circle(M + 6, 18, 6, 'F')
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255)
+  doc.text('SS', M + 6, 19.3, { align: 'center' })
+  doc.setFontSize(15); doc.setTextColor(...PDF_C.dark); doc.text('ShuttleStepz', M + 16, 17.4)
+  doc.setFontSize(6.5); doc.setTextColor(...PDF_C.green); doc.text('AI BADMINTON TRAINER', M + 16, 21.8, { charSpace: 0.6 })
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...PDF_C.muted)
+  doc.text(pdfDate(), PW - M, 18.6, { align: 'right' })
+  doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.9); doc.line(M, 27, PW - M, 27)
+}
+
+function pdfMiniHeader(doc) {
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.green); doc.text('ShuttleStepz', M, 12)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted); doc.text(pdfDate(), PW - M, 12, { align: 'right' })
+  doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.6); doc.line(M, 15, PW - M, 15)
+}
+
+function pdfFooters(doc) {
+  const n = doc.getNumberOfPages()
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i)
+    doc.setDrawColor(...PDF_C.line); doc.setLineWidth(0.3); doc.line(M, 288, PW - M, 288)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...PDF_C.muted)
+    doc.text('ShuttleStepz  |  Train smarter', M, 292.5)
+    doc.text(`Page ${i} of ${n}`, PW - M, 292.5, { align: 'right' })
+  }
+}
+
+// Two-colour title ("Day 2 · " dark + focus green), auto-shrinks to fit one line
+function pdfTitle(doc, dark, green, y) {
+  let size = 21
+  doc.setFont('helvetica', 'bold')
+  do { doc.setFontSize(size); size -= 1 } while (doc.getTextWidth(dark + green) > CW && size > 12)
+  doc.setTextColor(...PDF_C.dark); doc.text(dark, M, y)
+  doc.setTextColor(...PDF_C.green); doc.text(green, M + doc.getTextWidth(dark), y)
+}
+
+function buildDayPdf(jsPDF, { plan, day, list }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  pdfHeader(doc)
+  pdfTitle(doc, `Day ${day.day} · `, pdfClean(day.focus), 40)
+
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.muted)
+  doc.text('Tick a box after every completed set and rest as shown between sets.', M, 46.5)
+
+  const totalSets = list.reduce((a, ex) => a + (Number(ex.sets) || 0), 0)
+  const gear = (day.equipmentList && day.equipmentList.length) ? day.equipmentList.join(', ') : 'None'
+  const chips = [
+    ['EXERCISES', String(list.length)], ['TOTAL SETS', String(totalSets)],
+    ['EST. TIME', day.durationMin ? `~${day.durationMin} min` : '-'], ['EQUIPMENT', pdfClean(gear)],
+  ]
+  const cw = (CW - 9) / 4
+  chips.forEach(([label, value], i) => {
+    const x = M + i * (cw + 3)
+    doc.setFillColor(...PDF_C.tint); doc.setDrawColor(...PDF_C.tintLine); doc.setLineWidth(0.3)
+    doc.roundedRect(x, 51, cw, 14, 2, 2, 'FD')
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...PDF_C.muted)
+    doc.text(label, x + 3, 56.2, { charSpace: 0.4 })
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...PDF_C.dark)
+    doc.text(doc.splitTextToSize(value, cw - 6)[0], x + 3, 62)
+  })
+
+  // Name / Date lines
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted)
+  doc.text('Name', M, 74); doc.text('Date', 122, 74)
+  doc.setDrawColor(...PDF_C.rule); doc.setLineWidth(0.3)
+  doc.line(M + 10, 74.5, 112, 74.5); doc.line(132, 74.5, PW - M, 74.5)
+
+  doc.autoTable({
+    startY: 79, margin: { left: M, right: M, bottom: 22 },
+    head: [['#', 'Exercise', 'Sets x Reps', 'Rest', 'Done', 'Notes']],
+    body: list.map((ex, i) => [i + 1, pdfClean(ex.name), `${ex.sets} × ${pdfClean(ex.reps)}`, ex.restSec ? ex.restSec + 's' : '-', '', '']),
+    theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 9.5, cellPadding: { top: 2.7, bottom: 2.7, left: 2.5, right: 2.5 }, lineColor: PDF_C.line, lineWidth: 0.2, textColor: PDF_C.dark, valign: 'middle' },
+    headStyles: { fillColor: PDF_C.green, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+    alternateRowStyles: { fillColor: PDF_C.zebra },
+    columnStyles: {
+      0: { cellWidth: 10, halign: 'center', fontStyle: 'bold', textColor: PDF_C.green },
+      1: { cellWidth: 'auto', fontStyle: 'bold' },
+      2: { cellWidth: 29, fontStyle: 'bold', fontSize: 9 },
+      3: { cellWidth: 14, halign: 'center', textColor: PDF_C.muted },
+      4: { cellWidth: 36 }, 5: { cellWidth: 30 },
+    },
+    didDrawCell: (d) => {
+      if (d.section !== 'body') return
+      if (d.column.index === 4) {
+        const sets = Math.min(Number(list[d.row.index].sets) || 1, 6)
+        doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.4)
+        for (let k = 0; k < sets; k++) doc.rect(d.cell.x + 2.5 + k * 5.4, d.cell.y + (d.cell.height - 3.8) / 2, 3.8, 3.8)
+      }
+      if (d.column.index === 5) {
+        doc.setDrawColor(...PDF_C.rule); doc.setLineWidth(0.25)
+        doc.line(d.cell.x + 1.5, d.cell.y + d.cell.height - 3.2, d.cell.x + d.cell.width - 1.5, d.cell.y + d.cell.height - 3.2)
+      }
+    },
+  })
+
+  let y = doc.lastAutoTable.finalY + 9
+  if (y > 262) { doc.addPage(); pdfMiniHeader(doc); y = 26 }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted); doc.text('SESSION NOTES', M, y, { charSpace: 0.5 })
+  doc.setDrawColor(...PDF_C.rule); doc.setLineWidth(0.3)
+  doc.line(M, y + 8, PW - M, y + 8); doc.line(M, y + 16, PW - M, y + 16)
+  const note = pdfClean(plan && plan.note)
+  if (note && y + 28 < 284) {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...PDF_C.muted)
+    doc.text(doc.splitTextToSize(note, CW), PW / 2, y + 25, { align: 'center' })
+  }
+  pdfFooters(doc)
+  return doc
+}
+
+function buildWeekPdf(jsPDF, { plan, listFor }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  pdfHeader(doc)
+  const n = plan.weeklyPlan.length
+  pdfTitle(doc, 'My Weekly ', 'Training Plan', 40)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.muted)
+  doc.text(`${n} training days  ·  10 exercises a day  ·  rest days built in`, M, 46.5)
+
+  let y = 52
+  if (plan.schedule && plan.schedule.length) {
+    const w = (CW - 12) / 7
+    plan.schedule.forEach((c, i) => {
+      const x = M + i * (w + 2)
+      if (c.type === 'train') {
+        doc.setFillColor(...PDF_C.green); doc.setDrawColor(...PDF_C.green); doc.roundedRect(x, y, w, 11, 1.8, 1.8, 'FD')
+        doc.setTextColor(232, 255, 240); doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(String(c.dow).toUpperCase(), x + w / 2, y + 4.2, { align: 'center' })
+        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('Day ' + c.day, x + w / 2, y + 8.6, { align: 'center' })
+      } else {
+        doc.setFillColor(255, 255, 255); doc.setDrawColor(...PDF_C.tintLine); doc.roundedRect(x, y, w, 11, 1.8, 1.8, 'FD')
+        doc.setTextColor(...PDF_C.muted); doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(String(c.dow).toUpperCase(), x + w / 2, y + 4.2, { align: 'center' })
+        doc.setFontSize(8.5); doc.text('Rest', x + w / 2, y + 8.6, { align: 'center' })
+      }
+    })
+    y += 17
+  } else { y += 4 }
+
+  const LIMIT = 281
+  plan.weeklyPlan.forEach((day) => {
+    const list = listFor(day)
+    const need = 8 + list.length * 5.5 + 2
+    if (y + need > LIMIT) { doc.addPage(); pdfMiniHeader(doc); y = 21 }
+
+    doc.setFillColor(...PDF_C.green); doc.rect(M, y, CW, 8, 'F')
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255, 255, 255)
+    doc.text(`Day ${day.day}  ·  ${pdfClean(day.focus)}`, M + 3, y + 5.5)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8)
+    doc.text(`${list.length} exercises${day.durationMin ? '  ·  ~' + day.durationMin + ' min' : ''}`, PW - M - 3, y + 5.4, { align: 'right' })
+
+    doc.autoTable({
+      startY: y + 8, margin: { left: M, right: M }, pageBreak: 'avoid',
+      body: list.map((ex, i) => [i + 1, pdfClean(ex.name), `${ex.sets} × ${pdfClean(ex.reps)}`, '']),
+      theme: 'grid',
+      styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 0.95, bottom: 0.95, left: 2.5, right: 2.5 }, lineColor: PDF_C.line, lineWidth: 0.15, textColor: PDF_C.dark, valign: 'middle' },
+      alternateRowStyles: { fillColor: PDF_C.zebra },
+      columnStyles: { 0: { cellWidth: 9, halign: 'center', fontStyle: 'bold', textColor: PDF_C.green }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 36, fontStyle: 'bold', halign: 'right' }, 3: { cellWidth: 14 } },
+      didDrawCell: (d) => {
+        if (d.section === 'body' && d.column.index === 3) {
+          doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.4)
+          doc.rect(d.cell.x + (d.cell.width - 3.6) / 2, d.cell.y + (d.cell.height - 3.6) / 2, 3.6, 3.6)
+        }
+      },
+    })
+    const endY = doc.lastAutoTable.finalY
+    doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.5); doc.rect(M, y, CW, endY - y)
+    y = endY + 5
+  })
+
+  if (plan.progression && plan.progression.length) {
+    const rows = plan.progression.map(p => ({ head: `Wk ${p.week} · ${pdfClean(p.title)}`, lines: doc.splitTextToSize(pdfClean(p.text), CW - 44) }))
+    doc.setFontSize(8.5)
+    const h = 12 + rows.reduce((a, r) => a + Math.max(5.5, r.lines.length * 3.8 + 2), 0)
+    if (y + h > LIMIT + 4) { doc.addPage(); pdfMiniHeader(doc); y = 21 }
+    doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.5); doc.roundedRect(M, y, CW, h, 2, 2)
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...PDF_C.green); doc.text('4-week progression', M + 4, y + 6.5)
+    let ry = y + 13
+    rows.forEach(r => {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...PDF_C.dark); doc.text(r.head, M + 4, ry)
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(...PDF_C.muted); doc.text(r.lines, M + 40, ry)
+      ry += Math.max(5.5, r.lines.length * 3.8 + 2)
+    })
+    y += h + 4
+  }
+  const note = pdfClean(plan.note)
+  if (note && y + 10 < 284) {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted)
+    doc.text(doc.splitTextToSize(note, CW), PW / 2, y + 3, { align: 'center' })
+  }
+  pdfFooters(doc)
+  return doc
+}
+
+function buildMatchPdf(jsPDF, p) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  pdfHeader(doc)
+  pdfTitle(doc, '', pdfClean(p.title).replace(/!+$/, ''), 40)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.muted)
+  doc.text('Your game plan for the match. Good luck!', M, 46.5)
+
+  const blocks = p.steps.flatMap(st => st.sub
+    ? st.sub.map(x => ({ when: x.when, title: x.title, items: x.items }))
+    : [{ when: st.when, title: st.title, items: st.items }])
+
+  let y = 53
+  const LIMIT = 282
+  const newPage = () => { doc.addPage(); pdfMiniHeader(doc); y = 22 }
+  blocks.forEach(b => {
+    doc.setFontSize(9.5)
+    const lines = b.items.map(i => doc.splitTextToSize('-  ' + pdfClean(i), CW - 10))
+    const h = 14 + lines.reduce((a, l) => a + l.length * 4.2 + 0.8, 0)
+    if (y + h > LIMIT) newPage()
+    doc.setDrawColor(...PDF_C.tintLine); doc.setLineWidth(0.4); doc.setFillColor(255, 255, 255); doc.roundedRect(M, y, CW, h, 2, 2, 'FD')
+    doc.setFillColor(...PDF_C.green); doc.rect(M, y + 2, 1.4, h - 4, 'F')
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...PDF_C.green); doc.text(pdfClean(b.when).toUpperCase(), M + 5, y + 5.5, { charSpace: 0.5 })
+    doc.setFontSize(11); doc.setTextColor(...PDF_C.dark); doc.text(pdfClean(b.title), M + 5, y + 11)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 72, 64)
+    let ly = y + 16.5
+    lines.forEach(l => { doc.text(l, M + 5, ly); ly += l.length * 4.2 + 0.8 })
+    y += h + 4
+  })
+
+  if (y + 40 > LIMIT) newPage()
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M }, pageBreak: 'avoid',
+    head: [['15-min activation warm-up', 'Reps']],
+    body: p.warmup.map(w => [pdfClean(w.name), pdfClean(w.reps)]),
+    theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 9.5, cellPadding: 2.4, lineColor: PDF_C.line, lineWidth: 0.2, textColor: PDF_C.dark },
+    headStyles: { fillColor: PDF_C.green, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
+    alternateRowStyles: { fillColor: PDF_C.zebra },
+    columnStyles: { 0: { fontStyle: 'bold' }, 1: { cellWidth: 34, fontStyle: 'bold' } },
+  })
+  y = doc.lastAutoTable.finalY + 8
+  const needBag = 14 + Math.ceil(p.checklist.length / 2) * 6.5
+  if (y + needBag > LIMIT) newPage()
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted); doc.text('BAG CHECKLIST', M, y, { charSpace: 0.5 })
+  y += 5
+  p.checklist.forEach((c, i) => {
+    const cx = M + (i % 2) * (CW / 2), cy = y + Math.floor(i / 2) * 6.5
+    doc.setDrawColor(...PDF_C.green); doc.setLineWidth(0.4); doc.rect(cx, cy - 3.2, 3.8, 3.8)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...PDF_C.dark); doc.text(pdfClean(c), cx + 6, cy)
+  })
+  y += Math.ceil(p.checklist.length / 2) * 6.5 + 4
+  const note = pdfClean(p.note)
+  if (note && y + 10 < 284) {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...PDF_C.muted)
+    doc.text(doc.splitTextToSize(note, CW), PW / 2, y + 3, { align: 'center' })
+  }
+  pdfFooters(doc)
+  return doc
+}
+
+const pdfFileName = (slug) => `ShuttleStepz-${pdfSlug(slug)}.pdf`
+
+// Called from plans.html:  X.downloadDayPdf({ plan, day, list }) etc.
+export async function downloadDayPdf(data) {
+  const jsPDF = await getJsPDF()
+  buildDayPdf(jsPDF, data).save(pdfFileName(`Day ${data.day.day} ${data.day.focus}`))
+}
+export async function downloadWeekPdf(data) {
+  const jsPDF = await getJsPDF()
+  buildWeekPdf(jsPDF, data).save(pdfFileName('Weekly Training Plan'))
+}
+export async function downloadMatchPdf(p) {
+  const jsPDF = await getJsPDF()
+  buildMatchPdf(jsPDF, p).save(pdfFileName('Match Day Plan'))
+}
+// ===== PDF END =====
