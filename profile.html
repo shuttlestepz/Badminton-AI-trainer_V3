@@ -76,25 +76,36 @@ button{font-family:inherit}
 .chip.accent{color:var(--accent);background:var(--accent-dim);border-color:var(--accent-line)}
 .hero-actions{display:flex;gap:10px;align-items:center}
 
-/* ===== BANNER PICKER MODAL ===== */
+/* ===== BANNER EDITOR ===== */
+.bl{position:absolute;inset:0;display:block}
 .modal{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,6,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .modal.open{display:flex}
-.modal-card{width:min(780px,100%);max-height:90vh;overflow:auto;background:rgba(14,22,17,.94);border:1px solid var(--border-2);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.modal-card{width:min(680px,100%);max-height:92vh;overflow:auto;background:rgba(14,22,17,.95);border:1px solid var(--border-2);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--border)}
 .modal-x{width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:1px solid var(--border);color:var(--text-2);cursor:pointer;font-size:14px;transition:all var(--trans)}
 .modal-x:hover{color:var(--accent);border-color:var(--accent-line)}
 .modal-body{padding:22px 24px}
-.bn-preview{height:130px;border-radius:16px;border:1px solid var(--accent-line);margin-bottom:6px;box-shadow:0 0 28px rgba(57,224,122,.12)}
-.bn-note{font-size:11.5px;color:var(--text-2);margin-bottom:18px}
-.bn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.bn-tile{border:1.5px solid var(--border-2);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);padding:0;text-align:left;color:var(--text);cursor:pointer;font-family:inherit;transition:all var(--trans)}
-.bn-tile:hover{border-color:var(--accent-line);transform:translateY(-2px)}
-.bn-tile .thumb{height:66px}
-.bn-tile .lab{padding:9px 11px;font-size:11.5px;font-weight:600}
-.bn-tile.sel{border-color:var(--accent);box-shadow:0 0 20px rgba(57,224,122,.28)}
-.bn-tile.up .thumb{display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--bg-3)}
+.bn-preview{position:relative;height:140px;border-radius:16px;overflow:hidden;border:1px solid var(--accent-line);background:#12301d;touch-action:none}
+.bn-preview.drag{cursor:grab}
+.bn-note{font-size:11.5px;color:var(--text-2);margin-top:8px}
+.tabs{display:flex;gap:4px;margin:16px 0;padding:5px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:999px;width:fit-content;max-width:100%;overflow-x:auto}
+.tab{padding:9px 18px;border-radius:999px;border:none;background:none;color:var(--text-2);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all var(--trans)}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--accent);color:#06100a;box-shadow:0 0 16px var(--accent-glow)}
+.panel{display:none}.panel.active{display:block}
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ctl.full{grid-column:1/-1}
+.ctl label{font-size:12px;font-weight:600;color:var(--text-2);display:flex;justify-content:space-between;gap:8px}
+.ctl label b{font-family:'DM Mono',monospace;font-weight:500;color:var(--accent);font-size:11.5px}
+.ctl input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.color-row{display:flex;gap:10px;align-items:center}
+.color-row input[type=color]{width:64px;height:44px;flex-shrink:0;border:1px solid var(--border-2);border-radius:12px;background:rgba(0,0,0,.28);padding:4px;cursor:pointer}
+.color-row .profile-input{font-family:'DM Mono',monospace;text-transform:lowercase}
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .modal-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--border)}
 .modal-foot p{font-size:12px;color:var(--text-2)}
+.modal-foot .grp{display:flex;gap:10px;flex-wrap:wrap}
 
 /* ===== BUTTONS ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:999px;padding:11px 22px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all var(--trans)}
@@ -200,7 +211,7 @@ input[type=date]{color-scheme:dark}
   .banner-edit{top:12px;right:12px;padding:8px 13px}
   .strip{padding:14px 16px}
   .hero-actions{width:100%}.hero-actions .btn{flex:1}
-  .bn-grid{grid-template-columns:repeat(2,1fr)}
+  .ctl-grid{grid-template-columns:1fr}
   .modal-body,.modal-head,.modal-foot{padding-left:16px;padding-right:16px}
   .sec-body{grid-template-columns:1fr;padding:18px}
   .sec-head,.acct,.savebar{padding-left:18px;padding-right:18px}
@@ -244,7 +255,7 @@ input[type=date]{color-scheme:dark}
     <div class="banner" id="banner">
       <div class="banner-bg" id="banner-bg"></div>
       <div class="banner-scrim"></div>
-      <button type="button" class="banner-edit" onclick="openBanner()">🎨 Edit banner</button>
+      <button type="button" class="banner-edit" onclick="openBanner()">Edit banner</button>
       <div class="banner-content">
         <div class="avatar-wrap" id="avatar-wrap">
           <span class="level-tag" id="level-tag">⚡ Lv.1</span>
@@ -361,24 +372,52 @@ input[type=date]{color-scheme:dark}
   </div>
 </main>
 
-<!-- ===== BANNER PICKER ===== -->
-<div class="modal" id="banner-modal" onclick="if(event.target===this)closeBanner()">
-  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Choose your banner">
+<!-- ===== BANNER EDITOR ===== -->
+<div class="modal" id="banner-modal">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Edit banner">
     <div class="modal-head">
-      <div><div class="sec-title">🎨 Choose your banner</div><div class="sec-sub">Pick a backdrop or upload your own — it saves instantly.</div></div>
-      <button type="button" class="modal-x" onclick="closeBanner()" aria-label="Close">✕</button>
+      <div><div class="sec-title">Edit banner</div><div class="sec-sub">Use a solid fill or upload your own image.</div></div>
+      <button type="button" class="modal-x" onclick="closeBanner()" aria-label="Close">&#10005;</button>
     </div>
     <div class="modal-body">
       <div class="bn-preview" id="bn-preview"></div>
-      <div class="bn-note">📐 Live preview. For your own image use a wide shot — best at 1584 × 396 (4:1), like LinkedIn. Keep faces and logos in the centre. 🖼️</div>
-      <div class="bn-grid" id="bn-grid"></div>
-      <input type="file" id="banner-upload" accept="image/*" style="display:none" onchange="handleBannerUpload(event)">
+      <div class="bn-note" id="bn-note">Live preview.</div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-t="solid" onclick="setBannerMode('solid')">Solid fill</button>
+        <button type="button" class="tab" data-t="image" onclick="setBannerMode('image')">Upload your own banner</button>
+      </div>
+
+      <div class="panel active" id="pn-solid">
+        <div class="ctl">
+          <label>Fill colour <b data-v="color"></b></label>
+          <div class="color-row">
+            <input type="color" data-k="color" aria-label="Fill colour">
+            <input class="profile-input" id="bn-hex" type="text" maxlength="7" placeholder="#12301d" spellcheck="false" aria-label="Hex colour">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="pn-image">
+        <div class="photo-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('banner-upload').click()">Upload your own banner</button>
+          <button type="button" class="btn btn-danger btn-sm" id="bn-remove" style="display:none" onclick="removeBannerPhoto()">Remove image</button>
+        </div>
+        <div class="ctl-grid" id="img-ctl">
+          <div class="ctl"><label>Zoom <b data-v="zoom" data-u="%"></b></label><input type="range" min="100" max="300" data-k="zoom"></div>
+          <div class="ctl"><label>Darken <b data-v="dim" data-u="%"></b></label><input type="range" min="0" max="90" data-k="dim"></div>
+          <div class="ctl"><label>Horizontal position <b data-v="posX" data-u="%"></b></label><input type="range" min="0" max="100" data-k="posX"></div>
+          <div class="ctl"><label>Vertical position <b data-v="posY" data-u="%"></b></label><input type="range" min="0" max="100" data-k="posY"></div>
+        </div>
+        <input type="file" id="banner-upload" accept="image/*" style="display:none" onchange="handleBannerUpload(event)">
+      </div>
     </div>
     <div class="modal-foot">
-      <p id="bn-status">✨ Your banner shows on your profile.</p>
-      <div style="display:flex;gap:10px">
-        <button type="button" class="btn btn-danger btn-sm" id="bn-remove" style="display:none" onclick="removeCustomBanner()">🗑️ Remove photo</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="closeBanner()">✅ Done</button>
+      <p id="bn-status">Changes show in the preview. Press Save to apply.</p>
+      <div class="grp">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="resetBannerDesign()">Reset</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeBanner()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="bn-save" onclick="saveBannerDesign()">Save banner</button>
       </div>
     </div>
   </div>
@@ -443,62 +482,94 @@ function toast(text,ok=true){
   clearTimeout(toastT);toastT=setTimeout(()=>{m.classList.remove('show')},3000)
 }
 
-/* ---------- Banner ---------- */
-const BANNERS={
-  aurora:{n:'Aurora',e:'🌌',css:`radial-gradient(520px 230px at 15% 0%,rgba(57,224,122,.55),transparent 70%),radial-gradient(520px 250px at 85% 100%,rgba(57,224,122,.28),transparent 70%),radial-gradient(300px 140px at 55% 40%,rgba(107,240,160,.18),transparent 70%),#0a140e`},
-  court:{n:'Court lines',e:'🏸',css:`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='%2339e07a' stroke-opacity='.4' stroke-width='2'><rect x='60' y='40' width='1080' height='220'/><line x1='600' y1='40' x2='600' y2='260'/><line x1='60' y1='62' x2='1140' y2='62'/><line x1='60' y1='238' x2='1140' y2='238'/><line x1='430' y1='40' x2='430' y2='260'/><line x1='770' y1='40' x2='770' y2='260'/><line x1='60' y1='150' x2='430' y2='150'/><line x1='770' y1='150' x2='1140' y2='150'/><line x1='100' y1='40' x2='100' y2='260'/><line x1='1100' y1='40' x2='1100' y2='260'/></g></svg>") center/cover no-repeat,radial-gradient(560px 220px at 50% 0%,rgba(57,224,122,.3),transparent 70%),#08110c`},
-  grid:{n:'Neon grid',e:'🟩',css:`linear-gradient(180deg,transparent 50%,rgba(57,224,122,.28)),repeating-linear-gradient(90deg,rgba(57,224,122,.13) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(57,224,122,.13) 0 1px,transparent 1px 40px),#08120c`},
-  stadium:{n:'Stadium lights',e:'💡',css:`conic-gradient(from 140deg at 50% -15%,transparent 0 2%,rgba(57,224,122,.32) 4%,transparent 6%,transparent 9%,rgba(57,224,122,.22) 11%,transparent 13%,transparent 16%,rgba(57,224,122,.32) 18%,transparent 20%,transparent 100%),radial-gradient(600px 200px at 50% 110%,rgba(57,224,122,.2),transparent 70%),#07100b`},
-  speed:{n:'Smash streaks',e:'💥',css:`repeating-linear-gradient(115deg,transparent 0 38px,rgba(57,224,122,.15) 38px 40px,transparent 40px 90px),radial-gradient(620px 220px at 80% 100%,rgba(57,224,122,.38),transparent 70%),#08110c`},
-  rings:{n:'Pulse rings',e:'📡',css:`repeating-radial-gradient(circle at 85% 130%,rgba(57,224,122,.24) 0 2px,transparent 2px 38px),radial-gradient(500px 200px at 10% 0%,rgba(57,224,122,.2),transparent 70%),#08110c`},
-  dots:{n:'Carbon dots',e:'⚫',css:`radial-gradient(rgba(57,224,122,.3) 1.2px,transparent 1.5px) 0 0/18px 18px,radial-gradient(520px 230px at 15% 0%,rgba(57,224,122,.28),transparent 70%),#09130d`},
-  arena:{n:'Dashboard arena',e:'🏟️',css:`linear-gradient(rgba(11,16,13,.3),rgba(11,16,13,.5)),url('assets/Dashboard%20bg.jpg') center/cover no-repeat,#0b100d`}
+/* ---------- Banner editor: solid fill or your own uploaded image (no presets, stored on the profile) ---------- */
+const DEF={mode:'solid',color:'#12301d',imgURL:'',zoom:100,posX:50,posY:50,dim:35}
+const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
+const HEX=/^#[0-9a-f]{6}$/i
+function mount(el){if(!el||el.dataset.m)return;el.dataset.m='1';el.insertAdjacentHTML('afterbegin','<i class="bl bl-base"></i><i class="bl bl-img"></i><i class="bl bl-dim"></i>')}
+function paint(el,c){
+  mount(el);const q=s=>el.querySelector(s)
+  q('.bl-base').style.background=c.color
+  const im=q('.bl-img'),useImg=c.mode==='image'&&c.imgURL
+  if(useImg)im.style.cssText=`display:block;background:url("${c.imgURL}") ${c.posX}% ${c.posY}%/cover no-repeat;transform:scale(${c.zoom/100});transform-origin:${c.posX}% ${c.posY}%`
+  else im.style.cssText='display:none'
+  q('.bl-dim').style.background=useImg?`rgba(4,8,6,${c.dim/100})`:'transparent'
 }
-let bnState={preset:'aurora',url:''}
-const bnCSS=()=>bnState.url?`url("${bnState.url}") center/cover no-repeat`:(BANNERS[bnState.preset]||BANNERS.aurora).css
-function paintBanner(){
-  const css=bnCSS()
-  $('banner-bg').style.background=css;$('bn-preview').style.background=css
-  document.querySelectorAll('.bn-tile[data-id]').forEach(t=>t.classList.toggle('sel',!bnState.url&&t.dataset.id===bnState.preset))
-  const rm=$('bn-remove');if(rm)rm.style.display=bnState.url?'inline-flex':'none'
+let bnSaved={...DEF},draft={...DEF}
+function syncCtl(){
+  document.querySelectorAll('#banner-modal [data-k]').forEach(i=>{i.value=draft[i.dataset.k]})
+  document.querySelectorAll('#banner-modal [data-v]').forEach(b=>{b.textContent=draft[b.dataset.v]+(b.dataset.u||'')})
+  const hx=$('bn-hex');if(hx&&document.activeElement!==hx)hx.value=draft.color
+  const has=!!draft.imgURL
+  $('bn-remove').style.display=has?'inline-flex':'none'
+  $('img-ctl').style.display=has?'grid':'none'
+  $('bn-preview').classList.toggle('drag',has&&draft.mode==='image')
+  document.querySelectorAll('#banner-modal .tab').forEach(b=>b.classList.toggle('active',b.dataset.t===draft.mode))
+  document.querySelectorAll('#banner-modal .panel').forEach(p=>p.classList.toggle('active',p.id==='pn-'+draft.mode))
+  tx('bn-note',draft.mode==='image'?(has?'Drag the preview to reposition your image. Best size: 1584 x 396 (4:1).':'Upload a wide image. Best size: 1584 x 396 (4:1).'):'Live preview of your solid fill.')
 }
-function buildTiles(){
-  const g=$('bn-grid');if(!g)return
-  g.innerHTML=Object.entries(BANNERS).map(([id,b])=>`<button type="button" class="bn-tile" data-id="${id}"><div class="thumb" style="background:${b.css.replace(/"/g,'&quot;')}"></div><div class="lab">${b.e} ${b.n}</div></button>`).join('')
-    +`<button type="button" class="bn-tile up" id="bn-upload-tile"><div class="thumb">📤</div><div class="lab">Upload your own</div></button>`
-  g.querySelectorAll('.bn-tile[data-id]').forEach(t=>t.addEventListener('click',()=>selectBanner(t.dataset.id)))
-  $('bn-upload-tile').addEventListener('click',()=>$('banner-upload').click())
-}
-async function saveBanner(data,okMsg){
-  try{await DB.updateUserProfile(data);tx('bn-status',okMsg);toast('🎨 Banner updated!',true)}
-  catch(e){tx('bn-status','❌ Could not save. Try again.');toast('❌ Banner save failed',false)}
-}
-function selectBanner(id){bnState={preset:id,url:''};paintBanner();saveBanner({bannerPreset:id,bannerURL:''},'✅ Saved — looking sharp! 😎')}
-window.removeCustomBanner=function(){bnState.url='';paintBanner();saveBanner({bannerURL:'',bannerPreset:bnState.preset},'✅ Photo removed')}
-window.openBanner=function(){paintBanner();$('banner-modal').classList.add('open')}
+function redraw(){paint($('bn-preview'),draft);syncCtl()}
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.k;if(!k)return
+  draft[k]=e.target.type==='range'?Number(e.target.value):e.target.value;redraw()
+})
+$('bn-hex').addEventListener('input',e=>{
+  let v=e.target.value.trim();if(v&&v[0]!=='#')v='#'+v
+  if(HEX.test(v)){draft.color=v.toLowerCase();redraw()}
+})
+$('bn-hex').addEventListener('blur',()=>{$('bn-hex').value=draft.color})
+window.setBannerMode=function(m){draft.mode=m;redraw()}
+window.openBanner=function(){draft={...bnSaved};redraw();tx('bn-status','Changes show in the preview. Press Save to apply.');$('banner-modal').classList.add('open')}
 window.closeBanner=function(){$('banner-modal').classList.remove('open')}
+window.resetBannerDesign=function(){draft={...DEF};redraw();tx('bn-status','Reset to the default solid fill.')}
+window.removeBannerPhoto=function(){draft.imgURL='';draft.mode='solid';redraw()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')window.closeBanner()})
 window.handleBannerUpload=function(e){
   const file=e.target.files[0];e.target.value='';if(!file)return
-  if(file.size>6*1024*1024){alert('Image too large. Use an image under 6MB.');return}
+  if(file.size>8*1024*1024){alert('Image too large. Use an image under 8MB.');return}
   const reader=new FileReader()
   reader.onload=ev=>{
     const img=new Image()
     img.onload=()=>{
-      const W=1200,H=300,c=document.createElement('canvas');c.width=W;c.height=H
-      const sc=Math.max(W/img.width,H/img.height),w=img.width*sc,h=img.height*sc
-      c.getContext('2d').drawImage(img,(W-w)/2,(H-h)/2,w,h)
+      const sc=Math.min(1600/img.width,1000/img.height,1),c=document.createElement('canvas')
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc)
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height)
       let q=.8,data=c.toDataURL('image/jpeg',q)
-      while(data.length>600000&&q>.4){q-=.1;data=c.toDataURL('image/jpeg',q)}
-      bnState.url=data;paintBanner()
-      saveBanner({bannerURL:data,bannerPreset:bnState.preset},'✅ Custom banner saved! 🔥')
+      while(data.length>550000&&q>.35){q-=.1;data=c.toDataURL('image/jpeg',q)}
+      draft.imgURL=data;draft.mode='image';draft.zoom=100;draft.posX=50;draft.posY=50;redraw()
+      tx('bn-status','Image added. Drag the preview to position it.')
     }
     img.src=ev.target.result
   }
   reader.readAsDataURL(file)
 }
-function applyBanner(p){bnState={preset:BANNERS[p.bannerPreset]?p.bannerPreset:'aurora',url:p.bannerURL||''};buildTiles();paintBanner()}
-buildTiles();paintBanner()
+// drag the preview to reposition the image
+;(function(){
+  const pv=$('bn-preview');let d=null
+  pv.addEventListener('pointerdown',e=>{if(!(draft.imgURL&&draft.mode==='image'))return;d={x:e.clientX,y:e.clientY,px:draft.posX,py:draft.posY};pv.setPointerCapture(e.pointerId)})
+  pv.addEventListener('pointermove',e=>{if(!d)return;draft.posX=Math.round(clamp(d.px-(e.clientX-d.x)/pv.clientWidth*100,0,100));draft.posY=Math.round(clamp(d.py-(e.clientY-d.y)/pv.clientHeight*100,0,100));redraw()})
+  const end=()=>{d=null};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end)
+})()
+window.saveBannerDesign=async function(){
+  const b=$('bn-save');b.disabled=true;b.textContent='Saving...'
+  const cfg={mode:draft.mode,color:draft.color,imgURL:draft.imgURL,zoom:draft.zoom,posX:draft.posX,posY:draft.posY,dim:draft.dim}
+  try{
+    await DB.updateUserProfile({bannerConfig:cfg,bannerPreset:'',bannerURL:''})
+    bnSaved={...cfg};paint($('banner-bg'),bnSaved);closeBanner();toast('Banner saved',true)
+  }catch(err){tx('bn-status','Could not save. Try again.');toast('Banner save failed',false)}
+  b.disabled=false;b.textContent='Save banner'
+}
+function applyBanner(p){
+  let c={...DEF};const b=p.bannerConfig
+  if(b){
+    c={...DEF,...b}
+    if(!b.mode){c.mode=b.imgURL?'image':'solid';if(!b.color)c.color=b.base2||DEF.color}
+    if(!HEX.test(c.color))c.color=DEF.color
+  }else if(p.bannerURL){c={...DEF,mode:'image',imgURL:p.bannerURL}}
+  bnSaved={mode:c.mode,color:c.color,imgURL:c.imgURL,zoom:c.zoom,posX:c.posX,posY:c.posY,dim:c.dim}
+  paint($('banner-bg'),bnSaved)
+}
+paint($('banner-bg'),bnSaved)
 
 /* ---------- Auth + data ---------- */
 DB.onAuthReady(async(user)=>{
