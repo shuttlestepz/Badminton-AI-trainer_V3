@@ -52,27 +52,49 @@ button{font-family:inherit}
 /* ===== LAYOUT ===== */
 .main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:108px 28px 80px}
 
-/* ===== HERO ===== */
+/* ===== HERO / BANNER ===== */
 .hero{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border-2);background:rgba(15,22,18,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:18px}
-.hero-cover{height:130px;background:
-  radial-gradient(420px 160px at 20% 0%,rgba(57,224,122,.45),transparent 70%),
-  radial-gradient(380px 160px at 90% 100%,rgba(57,224,122,.22),transparent 70%),
-  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 46px),
-  repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 46px),#0e1a13}
-.hero-body{display:flex;align-items:flex-end;gap:22px;padding:0 28px 26px;margin-top:-52px;flex-wrap:wrap}
-.avatar-wrap{--pct:0%;position:relative;width:116px;height:116px;border-radius:50%;padding:4px;flex-shrink:0;
-  background:conic-gradient(var(--accent) var(--pct),rgba(255,255,255,.1) 0);box-shadow:0 0 30px rgba(57,224,122,.25)}
-.profile-avatar{width:100%;height:100%;border-radius:50%;background:#101a14 center/cover no-repeat;border:4px solid #0d1511;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:var(--accent);cursor:pointer}
+.banner{position:relative;height:250px;overflow:hidden;isolation:isolate}
+.banner-bg{position:absolute;inset:0;z-index:-2;background:#0a140e;transition:opacity .3s}
+.banner-scrim{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,10,8,0) 22%,rgba(6,10,8,.9) 100%),linear-gradient(90deg,rgba(6,10,8,.55),transparent 62%)}
+.banner-edit{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;
+  background:rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);transition:all var(--trans)}
+.banner-edit:hover{border-color:var(--accent);color:var(--accent);background:rgba(57,224,122,.1)}
+.banner-content{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:22px;padding:0 28px 24px}
+.banner-id{min-width:0;padding-bottom:6px}
+.avatar-wrap{--pct:0%;position:relative;width:124px;height:124px;border-radius:50%;padding:4px;flex-shrink:0;
+  background:conic-gradient(var(--accent) var(--pct),rgba(255,255,255,.18) 0);box-shadow:0 0 34px rgba(57,224,122,.3)}
+.profile-avatar{width:100%;height:100%;border-radius:50%;background:#101a14 center/cover no-repeat;border:4px solid #0d1511;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:var(--accent);cursor:pointer}
 .avatar-cam{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#06100a;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;border:3px solid #0d1511;transition:transform var(--trans)}
 .avatar-cam:hover{transform:scale(1.1)}
-.level-tag{position:absolute;left:50%;top:-10px;transform:translateX(-50%);background:var(--accent);color:#06100a;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 0 14px var(--accent-glow)}
-.hero-info{flex:1;min-width:220px;padding-top:58px}
-.profile-name{font-size:26px;font-weight:800;letter-spacing:-.7px;line-height:1.15}
-.profile-handle{font-family:'DM Mono',monospace;font-size:12.5px;color:var(--accent);margin-top:4px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.level-tag{position:absolute;left:50%;top:-12px;transform:translateX(-50%);background:var(--accent);color:#06100a;font-size:10px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 0 14px var(--accent-glow)}
+.profile-name{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.1;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.profile-handle{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent);margin-top:6px;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--text-2);background:var(--bg-3);border:1px solid var(--border);border-radius:999px;padding:5px 12px}
 .chip.accent{color:var(--accent);background:var(--accent-dim);border-color:var(--accent-line)}
-.hero-actions{display:flex;gap:10px;align-items:center;padding-top:58px}
+.hero-actions{display:flex;gap:10px;align-items:center}
+
+/* ===== BANNER PICKER MODAL ===== */
+.modal{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,6,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal.open{display:flex}
+.modal-card{width:min(780px,100%);max-height:90vh;overflow:auto;background:rgba(14,22,17,.94);border:1px solid var(--border-2);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--border)}
+.modal-x{width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:1px solid var(--border);color:var(--text-2);cursor:pointer;font-size:14px;transition:all var(--trans)}
+.modal-x:hover{color:var(--accent);border-color:var(--accent-line)}
+.modal-body{padding:22px 24px}
+.bn-preview{height:130px;border-radius:16px;border:1px solid var(--accent-line);margin-bottom:6px;box-shadow:0 0 28px rgba(57,224,122,.12)}
+.bn-note{font-size:11.5px;color:var(--text-2);margin-bottom:18px}
+.bn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.bn-tile{border:1.5px solid var(--border-2);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);padding:0;text-align:left;color:var(--text);cursor:pointer;font-family:inherit;transition:all var(--trans)}
+.bn-tile:hover{border-color:var(--accent-line);transform:translateY(-2px)}
+.bn-tile .thumb{height:66px}
+.bn-tile .lab{padding:9px 11px;font-size:11.5px;font-weight:600}
+.bn-tile.sel{border-color:var(--accent);box-shadow:0 0 20px rgba(57,224,122,.28)}
+.bn-tile.up .thumb{display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--bg-3)}
+.modal-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--border)}
+.modal-foot p{font-size:12px;color:var(--text-2)}
 
 /* ===== BUTTONS ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:999px;padding:11px 22px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all var(--trans)}
@@ -171,9 +193,15 @@ input[type=date]{color-scheme:dark}
   .main{padding:92px 14px 60px}
   .pill-brand span,.pill-xp,.pill-sep{display:none}
   .pill-link.active span{display:none}
-  .hero-body{padding:0 18px 22px;flex-direction:column;align-items:flex-start}
-  .hero-info,.hero-actions{padding-top:0}
+  .banner{height:210px}
+  .banner-content{padding:0 16px 16px;gap:14px}
+  .avatar-wrap{width:92px;height:92px}.profile-avatar{font-size:26px}
+  .profile-name{font-size:23px}
+  .banner-edit{top:12px;right:12px;padding:8px 13px}
+  .strip{padding:14px 16px}
   .hero-actions{width:100%}.hero-actions .btn{flex:1}
+  .bn-grid{grid-template-columns:repeat(2,1fr)}
+  .modal-body,.modal-head,.modal-foot{padding-left:16px;padding-right:16px}
   .sec-body{grid-template-columns:1fr;padding:18px}
   .sec-head,.acct,.savebar{padding-left:18px;padding-right:18px}
   .profile-name{font-size:22px}
@@ -213,23 +241,29 @@ input[type=date]{color-scheme:dark}
 
   <!-- ===== HERO ===== -->
   <section class="hero">
-    <div class="hero-cover"></div>
-    <div class="hero-body">
-      <div class="avatar-wrap" id="avatar-wrap">
-        <span class="level-tag" id="level-tag">⚡ Lv.1</span>
-        <div class="profile-avatar" id="profile-avatar-display" onclick="document.getElementById('avatar-upload').click()">A</div>
-        <div class="avatar-cam" onclick="document.getElementById('avatar-upload').click()" title="Change photo">📷</div>
-        <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
-      </div>
-      <div class="hero-info">
-        <div class="profile-name" id="profile-name-display">Loading...</div>
-        <div class="profile-handle" id="profile-handle-display"></div>
-        <div class="chips">
-          <span class="chip accent" id="profile-role-display">🎓 Student</span>
-          <span class="chip" id="chip-plan">🆓 Free plan</span>
-          <span class="chip" id="chip-loc" style="display:none">📍 <span id="chip-loc-txt"></span></span>
-          <span class="chip" id="profile-email-display">✉️ —</span>
+    <div class="banner" id="banner">
+      <div class="banner-bg" id="banner-bg"></div>
+      <div class="banner-scrim"></div>
+      <button type="button" class="banner-edit" onclick="openBanner()">🎨 Edit banner</button>
+      <div class="banner-content">
+        <div class="avatar-wrap" id="avatar-wrap">
+          <span class="level-tag" id="level-tag">⚡ Lv.1</span>
+          <div class="profile-avatar" id="profile-avatar-display" onclick="document.getElementById('avatar-upload').click()">A</div>
+          <div class="avatar-cam" onclick="document.getElementById('avatar-upload').click()" title="Change photo">📷</div>
+          <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
         </div>
+        <div class="banner-id">
+          <div class="profile-name" id="profile-name-display">Loading...</div>
+          <div class="profile-handle" id="profile-handle-display"></div>
+        </div>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="chips">
+        <span class="chip accent" id="profile-role-display">🎓 Student</span>
+        <span class="chip" id="chip-plan">🆓 Free plan</span>
+        <span class="chip" id="chip-loc" style="display:none">📍 <span id="chip-loc-txt"></span></span>
+        <span class="chip" id="profile-email-display">✉️ —</span>
       </div>
       <div class="hero-actions">
         <button class="btn btn-ghost" onclick="window.location.href='trainer.html'">🏸 Train</button>
@@ -327,6 +361,29 @@ input[type=date]{color-scheme:dark}
   </div>
 </main>
 
+<!-- ===== BANNER PICKER ===== -->
+<div class="modal" id="banner-modal" onclick="if(event.target===this)closeBanner()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Choose your banner">
+    <div class="modal-head">
+      <div><div class="sec-title">🎨 Choose your banner</div><div class="sec-sub">Pick a backdrop or upload your own — it saves instantly.</div></div>
+      <button type="button" class="modal-x" onclick="closeBanner()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="bn-preview" id="bn-preview"></div>
+      <div class="bn-note">📐 Live preview. For your own image use a wide shot — best at 1584 × 396 (4:1), like LinkedIn. Keep faces and logos in the centre. 🖼️</div>
+      <div class="bn-grid" id="bn-grid"></div>
+      <input type="file" id="banner-upload" accept="image/*" style="display:none" onchange="handleBannerUpload(event)">
+    </div>
+    <div class="modal-foot">
+      <p id="bn-status">✨ Your banner shows on your profile.</p>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="btn btn-danger btn-sm" id="bn-remove" style="display:none" onclick="removeCustomBanner()">🗑️ Remove photo</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeBanner()">✅ Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="profile-save-msg" role="status" aria-live="polite"></div>
 
 <script>
@@ -386,6 +443,63 @@ function toast(text,ok=true){
   clearTimeout(toastT);toastT=setTimeout(()=>{m.classList.remove('show')},3000)
 }
 
+/* ---------- Banner ---------- */
+const BANNERS={
+  aurora:{n:'Aurora',e:'🌌',css:`radial-gradient(520px 230px at 15% 0%,rgba(57,224,122,.55),transparent 70%),radial-gradient(520px 250px at 85% 100%,rgba(57,224,122,.28),transparent 70%),radial-gradient(300px 140px at 55% 40%,rgba(107,240,160,.18),transparent 70%),#0a140e`},
+  court:{n:'Court lines',e:'🏸',css:`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='%2339e07a' stroke-opacity='.4' stroke-width='2'><rect x='60' y='40' width='1080' height='220'/><line x1='600' y1='40' x2='600' y2='260'/><line x1='60' y1='62' x2='1140' y2='62'/><line x1='60' y1='238' x2='1140' y2='238'/><line x1='430' y1='40' x2='430' y2='260'/><line x1='770' y1='40' x2='770' y2='260'/><line x1='60' y1='150' x2='430' y2='150'/><line x1='770' y1='150' x2='1140' y2='150'/><line x1='100' y1='40' x2='100' y2='260'/><line x1='1100' y1='40' x2='1100' y2='260'/></g></svg>") center/cover no-repeat,radial-gradient(560px 220px at 50% 0%,rgba(57,224,122,.3),transparent 70%),#08110c`},
+  grid:{n:'Neon grid',e:'🟩',css:`linear-gradient(180deg,transparent 50%,rgba(57,224,122,.28)),repeating-linear-gradient(90deg,rgba(57,224,122,.13) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(57,224,122,.13) 0 1px,transparent 1px 40px),#08120c`},
+  stadium:{n:'Stadium lights',e:'💡',css:`conic-gradient(from 140deg at 50% -15%,transparent 0 2%,rgba(57,224,122,.32) 4%,transparent 6%,transparent 9%,rgba(57,224,122,.22) 11%,transparent 13%,transparent 16%,rgba(57,224,122,.32) 18%,transparent 20%,transparent 100%),radial-gradient(600px 200px at 50% 110%,rgba(57,224,122,.2),transparent 70%),#07100b`},
+  speed:{n:'Smash streaks',e:'💥',css:`repeating-linear-gradient(115deg,transparent 0 38px,rgba(57,224,122,.15) 38px 40px,transparent 40px 90px),radial-gradient(620px 220px at 80% 100%,rgba(57,224,122,.38),transparent 70%),#08110c`},
+  rings:{n:'Pulse rings',e:'📡',css:`repeating-radial-gradient(circle at 85% 130%,rgba(57,224,122,.24) 0 2px,transparent 2px 38px),radial-gradient(500px 200px at 10% 0%,rgba(57,224,122,.2),transparent 70%),#08110c`},
+  dots:{n:'Carbon dots',e:'⚫',css:`radial-gradient(rgba(57,224,122,.3) 1.2px,transparent 1.5px) 0 0/18px 18px,radial-gradient(520px 230px at 15% 0%,rgba(57,224,122,.28),transparent 70%),#09130d`},
+  arena:{n:'Dashboard arena',e:'🏟️',css:`linear-gradient(rgba(11,16,13,.3),rgba(11,16,13,.5)),url('assets/Dashboard%20bg.jpg') center/cover no-repeat,#0b100d`}
+}
+let bnState={preset:'aurora',url:''}
+const bnCSS=()=>bnState.url?`url("${bnState.url}") center/cover no-repeat`:(BANNERS[bnState.preset]||BANNERS.aurora).css
+function paintBanner(){
+  const css=bnCSS()
+  $('banner-bg').style.background=css;$('bn-preview').style.background=css
+  document.querySelectorAll('.bn-tile[data-id]').forEach(t=>t.classList.toggle('sel',!bnState.url&&t.dataset.id===bnState.preset))
+  const rm=$('bn-remove');if(rm)rm.style.display=bnState.url?'inline-flex':'none'
+}
+function buildTiles(){
+  const g=$('bn-grid');if(!g)return
+  g.innerHTML=Object.entries(BANNERS).map(([id,b])=>`<button type="button" class="bn-tile" data-id="${id}"><div class="thumb" style="background:${b.css.replace(/"/g,'&quot;')}"></div><div class="lab">${b.e} ${b.n}</div></button>`).join('')
+    +`<button type="button" class="bn-tile up" id="bn-upload-tile"><div class="thumb">📤</div><div class="lab">Upload your own</div></button>`
+  g.querySelectorAll('.bn-tile[data-id]').forEach(t=>t.addEventListener('click',()=>selectBanner(t.dataset.id)))
+  $('bn-upload-tile').addEventListener('click',()=>$('banner-upload').click())
+}
+async function saveBanner(data,okMsg){
+  try{await DB.updateUserProfile(data);tx('bn-status',okMsg);toast('🎨 Banner updated!',true)}
+  catch(e){tx('bn-status','❌ Could not save. Try again.');toast('❌ Banner save failed',false)}
+}
+function selectBanner(id){bnState={preset:id,url:''};paintBanner();saveBanner({bannerPreset:id,bannerURL:''},'✅ Saved — looking sharp! 😎')}
+window.removeCustomBanner=function(){bnState.url='';paintBanner();saveBanner({bannerURL:'',bannerPreset:bnState.preset},'✅ Photo removed')}
+window.openBanner=function(){paintBanner();$('banner-modal').classList.add('open')}
+window.closeBanner=function(){$('banner-modal').classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')window.closeBanner()})
+window.handleBannerUpload=function(e){
+  const file=e.target.files[0];e.target.value='';if(!file)return
+  if(file.size>6*1024*1024){alert('Image too large. Use an image under 6MB.');return}
+  const reader=new FileReader()
+  reader.onload=ev=>{
+    const img=new Image()
+    img.onload=()=>{
+      const W=1200,H=300,c=document.createElement('canvas');c.width=W;c.height=H
+      const sc=Math.max(W/img.width,H/img.height),w=img.width*sc,h=img.height*sc
+      c.getContext('2d').drawImage(img,(W-w)/2,(H-h)/2,w,h)
+      let q=.8,data=c.toDataURL('image/jpeg',q)
+      while(data.length>600000&&q>.4){q-=.1;data=c.toDataURL('image/jpeg',q)}
+      bnState.url=data;paintBanner()
+      saveBanner({bannerURL:data,bannerPreset:bnState.preset},'✅ Custom banner saved! 🔥')
+    }
+    img.src=ev.target.result
+  }
+  reader.readAsDataURL(file)
+}
+function applyBanner(p){bnState={preset:BANNERS[p.bannerPreset]?p.bannerPreset:'aurora',url:p.bannerURL||''};buildTiles();paintBanner()}
+buildTiles();paintBanner()
+
 /* ---------- Auth + data ---------- */
 DB.onAuthReady(async(user)=>{
   if(!user){window.location.href='login.html';return}
@@ -425,6 +539,7 @@ DB.onAuthReady(async(user)=>{
     tx('profile-plan',plan==='premium'?'⭐ Premium':'Free')
     tx('chip-plan',plan==='premium'?'⭐ Premium plan':'🆓 Free plan')
     const upgBtn=$('btn-upgrade-plan');if(upgBtn&&plan==='premium')upgBtn.style.display='none'
+    applyBanner(p)
     window.updateCompletion()
   }catch(e){console.error(e)}
 })
