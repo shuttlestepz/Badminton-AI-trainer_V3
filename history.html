@@ -98,8 +98,113 @@ canvas{width:100%;display:block;height:140px}
   opacity: .5;
   cursor: not-allowed;
 }
+/* DELETE CONFIRMATION MODAL */
+.delete-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  animation: deleteFadeIn .2s ease both;
+}
 
-  
+.delete-modal {
+  width: 100%;
+  max-width: 390px;
+  padding: 28px 24px 22px;
+  background: rgba(15, 22, 17, .97);
+  border: 1px solid rgba(255, 255, 255, .11);
+  border-radius: 18px;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .55),
+              0 0 35px rgba(224, 92, 92, .07);
+  text-align: center;
+  animation: deleteCardIn .25s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.delete-modal-icon {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 17px;
+  border-radius: 15px;
+  background: rgba(224, 92, 92, .12);
+  border: 1px solid rgba(224, 92, 92, .22);
+  font-size: 24px;
+}
+
+.delete-modal h2 {
+  font-size: 19px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.delete-modal p {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.delete-modal .delete-warning {
+  margin-top: 5px;
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.delete-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.delete-modal-actions button {
+  flex: 1;
+  padding: 12px 10px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.delete-cancel {
+  color: var(--text);
+  background: var(--bg-4);
+  border: 1px solid var(--border-2);
+}
+
+.delete-cancel:hover {
+  background: rgba(255,255,255,.12);
+}
+
+.delete-confirm {
+  color: white;
+  background: #B93E45;
+  border: 1px solid rgba(224,92,92,.4);
+}
+
+.delete-confirm:hover {
+  background: #D34C54;
+}
+
+@keyframes deleteFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes deleteCardIn {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* SESSION DETAIL */
 .d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:16px 0 4px}
 .d-t{background:var(--bg-3);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
@@ -310,6 +415,71 @@ function detail(s){
   return h
 }
 
+function confirmDeleteSession() {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+
+    overlay.className = 'delete-modal-overlay';
+
+    overlay.innerHTML = `
+      <div class="delete-modal" role="dialog"
+           aria-modal="true" aria-labelledby="delete-modal-title">
+
+        <div class="delete-modal-icon">🗑️</div>
+
+        <h2 id="delete-modal-title">Delete Session?</h2>
+
+        <p>Are you sure you want to delete this session?</p>
+
+        <p class="delete-warning">
+          This action cannot be undone.
+        </p>
+
+        <div class="delete-modal-actions">
+          <button type="button" class="delete-cancel">
+            No, Keep It
+          </button>
+
+          <button type="button" class="delete-confirm">
+            Yes, Delete
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const cancel = overlay.querySelector('.delete-cancel');
+    const confirm = overlay.querySelector('.delete-confirm');
+
+    let finished = false;
+
+    function close(result) {
+      if (finished) return;
+      finished = true;
+
+      document.removeEventListener('keydown', handleKey);
+      overlay.remove();
+
+      resolve(result);
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Escape') close(false);
+    }
+
+    cancel.addEventListener('click', () => close(false));
+    confirm.addEventListener('click', () => close(true));
+
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) close(false);
+    });
+
+    document.addEventListener('keydown', handleKey);
+
+    cancel.focus();
+  });
+}  
 $('history-sessions').addEventListener('click', async e => {
 
   // Handle Delete Session
@@ -329,10 +499,7 @@ $('history-sessions').addEventListener('click', async e => {
       return;
     }
 
-    const confirmed = confirm(
-      'Are you sure you want to delete this session?\n\n' +
-      'This action cannot be undone.'
-    );
+    const confirmed = await confirmDeleteSession();
 
     if (!confirmed) return;
 
