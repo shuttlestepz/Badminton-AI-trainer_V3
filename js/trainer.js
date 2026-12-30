@@ -974,6 +974,8 @@ function buildLocalFeedback(zoneData, acc, avgMs) {
   const worst = played[0]                    // sorted worst → best
   const best  = played[played.length - 1]
   const z = worst.zone
+  const anyHit = played.some(p => p.hit > 0)
+  const tied   = worst.pct === best.pct      // includes single-zone sessions
 
   let drill, drillDesc, exercise, exerciseDesc
   if (z.includes('BACK')) {
@@ -986,27 +988,39 @@ function buildLocalFeedback(zoneData, acc, avgMs) {
     drillDesc = 'From centre, take a long lunge step to the net and push back explosively to the middle. Do 3 sets of 10 per side.'
     exercise = 'Forward lunges'
     exerciseDesc = 'Do 3 sets of 12 per leg with a controlled knee and a fast push-back.'
-  } else {
+  } else if (z === 'LEFT' || z === 'RIGHT') {
     drill = 'Side-step and recover'
     drillDesc = 'Split-step, shuffle sideways to the zone, then shuffle back to centre without crossing your feet. Do 4 sets of 30 seconds.'
     exercise = 'Lateral band walks'
     exerciseDesc = 'Do 3 sets of 15 steps each way with a resistance band above the knees.'
+  } else {
+    drill = 'Six-point shadow footwork'
+    drillDesc = 'Split-step at centre, move to each court position and recover. Do 3 sets of 30 seconds.'
+    exercise = 'Skipping'
+    exerciseDesc = 'Do 3 sets of 1 minute, staying light on the balls of your feet.'
   }
 
   return {
-    summary: acc >= 75 ? 'Strong session — your footwork is sharp and consistent.'
+    summary: !anyHit ? 'No targets were registered. Check that your whole body is in frame, then try again.'
+           : acc >= 75 ? 'Strong session — your footwork is sharp and consistent.'
            : acc >= 50 ? 'Solid session with clear room to improve in a few zones.'
            : 'Tough session — focus on your weakest zones and build from there.',
     weakest_zone: {
       zone: z,
-      why: `You hit only ${worst.pct}% of ${z} targets, so recovery and first-step speed here need work.`,
+      why: tied
+        ? `Every zone you played scored ${worst.pct}%, so no single weak zone stands out. These are general suggestions.`
+        : `You hit ${worst.hit} of ${worst.total} ${z} targets (${worst.pct}%). The drill below is a general suggestion for this zone.`,
       drill, drill_desc: drillDesc, exercise, exercise_desc: exerciseDesc,
     },
-    best_zone: { zone: best.zone, praise: `Great work — you hit ${best.pct}% of ${best.zone} targets.` },
+    best_zone: !anyHit || tied
+      ? { zone: '—', praise: 'Not enough difference between zones to name a strongest one yet.' }
+      : { zone: best.zone, praise: `You hit ${best.hit} of ${best.total} ${best.zone} targets (${best.pct}%).` },
     reaction_tip: avgMs && avgMs > 2500
       ? 'Do a small split-step the moment a zone is called so you start from a loaded position.'
       : 'Keep your weight on the balls of your feet and stay in a ready stance between rounds.',
-    focus_next: `Spend extra time on ${z} next session and aim to beat ${worst.pct}% there.`,
+    focus_next: !anyHit ? 'Do a short, slower session and confirm that targets register.'
+      : tied ? 'Try a harder setting or more rounds to find your weakest zone.'
+      : `Spend extra time on ${z} next session and aim to beat ${worst.pct}% there.`,
   }
 }
 
@@ -1028,9 +1042,13 @@ async function callCoach(prompt) {
       let data
       try { data = JSON.parse(bodyText) } catch { data = bodyText }
 
-      if (!res.ok) {
+      // An error body counts as failure even when the status is 200
+      if (!res.ok || data?.error) {
         const msg = data?.error?.message || (typeof data?.error === 'string' ? data.error : '') || `HTTP ${res.status}`
         const err = new Error(msg); err.status = res.status
+        // Bad model / key / request will fail the same way again
+        err.permanent = data?.error?.type === 'invalid_request_error' ||
+          (res.status >= 400 && res.status < 500 && res.status !== 429)
         throw err
       }
       const raw = extractAIText(data)
@@ -1038,8 +1056,7 @@ async function callCoach(prompt) {
       return raw
     } catch (e) {
       lastErr = e.name === 'AbortError' ? new Error('Request timed out') : e
-      // Don't retry client errors (bad key, bad model, etc.)
-      if (lastErr.status && lastErr.status < 500 && lastErr.status !== 429) break
+      if (lastErr.permanent || attempt === 2) break
       await new Promise(r => setTimeout(r, 1200))
     } finally {
       clearTimeout(timer)
@@ -1128,7 +1145,10 @@ function saveTips(fb) {
   }).catch(() => {})
 }
 
+let feedbackRun = 0
+
 async function getAIFeedback() {
+  const run = ++feedbackRun
   const feedbackSection = document.getElementById('ai-feedback-section')
   const feedbackContent = document.getElementById('ai-feedback-content')
   if (!feedbackSection || !feedbackContent) {
@@ -1150,6 +1170,12 @@ async function getAIFeedback() {
 
   if (!zoneData.length) {
     feedbackContent.innerHTML = `<div class="ai-error">No rounds completed yet — play a few rounds to get coaching feedback 🏸</div>`
+    return
+  }
+
+  // Nothing to analyse (and the session isn't saved), so don't call the API
+  if (session.hits === 0) {
+    renderFeedback(buildLocalFeedback(zoneData, acc, avgMs), feedbackContent, 'Built-in coaching: no targets registered this session')
     return
   }
 
@@ -1205,15 +1231,17 @@ Provide feedback in this EXACT JSON format (no markdown, no backticks, just raw 
       b && b.zone && b.praise
     if (!complete) throw new Error('Coach reply was incomplete')
 
+    if (run !== feedbackRun) return   // a newer session has taken over
     renderFeedback(fb, feedbackContent)
     saveTips(fb)
     console.log('✅ AI feedback from API')
   } catch (err) {
     // 2️⃣ API failed → fall back to local drills
     console.warn('[AI feedback] API failed → using local drills:', err)
+    if (run !== feedbackRun) return
     const local = buildLocalFeedback(zoneData, acc, avgMs)
-    renderFeedback(local, feedbackContent, `AI coach unavailable (${err.message}) — showing built-in drills instead`)
-    if (local) attachFeedbackToSession(local)
+    renderFeedback(local, feedbackContent, 'AI coach unavailable: showing built-in drills based on your zone hit rates')
+    attachFeedbackToSession(local)
   }
 }
 
