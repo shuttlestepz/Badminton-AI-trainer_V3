@@ -69,6 +69,37 @@ canvas{width:100%;display:block;height:140px}
 .empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;padding:52px 24px;color:var(--text-2);font-size:13.5px;text-align:center;border:1px dashed var(--border-2);border-radius:var(--radius)}
 .empty-icon{font-size:38px}
 
+/* DELETE SESSION */
+.delete-session-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 11px 14px;
+  border: 1px solid rgba(224, 92, 92, .28);
+  border-radius: 9px;
+  background: rgba(224, 92, 92, .08);
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+
+.delete-session-btn:hover {
+  background: rgba(224, 92, 92, .16);
+  border-color: var(--danger);
+}
+
+.delete-session-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+  
 /* SESSION DETAIL */
 .d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:16px 0 4px}
 .d-t{background:var(--bg-3);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
@@ -266,10 +297,86 @@ function detail(s){
     if(fb.reaction_tip)h+=`<div class="sm-fb"><div class="sm-fb-lbl">⚡ Reaction tip</div>${esc(fb.reaction_tip)}</div>`
     if(fb.focus_next)h+=`<div class="sm-fb"><div class="sm-fb-lbl">🎯 Focus next session</div>${esc(fb.focus_next)}</div>`
   }else if(results.length)h+='<div class="sm-bd-title">AI coach feedback</div><div class="sm-fb">No feedback was saved for this session.</div>'
+  h += `
+    <button
+      class="delete-session-btn"
+      type="button"
+      data-delete-session="${esc(s.id)}"
+    >
+      <span>🗑</span>
+      Delete Session
+    </button>
+  `;
   return h
 }
 
-$('history-sessions').addEventListener('click',e=>{
+$('history-sessions').addEventListener('click', async e => {
+
+  // Handle Delete Session
+  const deleteBtn = e.target.closest('[data-delete-session]');
+
+  if (deleteBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const sessionId = deleteBtn.dataset.deleteSession;
+
+    const session = (window._histSessions || [])
+      .find(s => s.id === sessionId);
+
+    if (!session) {
+      alert('Session not found. Please refresh the page.');
+      return;
+    }
+
+    const confirmed = confirm(
+      'Are you sure you want to delete this session?\n\n' +
+      'This action cannot be undone.'
+    );
+
+    if (!confirmed) return;
+
+    if (deleteBtn.disabled) return;
+
+    deleteBtn.disabled = true;
+    deleteBtn.textContent = 'Deleting...';
+
+    try {
+      await DB.deleteSession(sessionId);
+
+      // Firestore listener automatically refreshes
+      // the session history and displayed statistics.
+
+    } catch (error) {
+      console.error('[history] Delete session failed:', error);
+
+      alert('Unable to delete this session. Please try again.');
+
+      deleteBtn.disabled = false;
+      deleteBtn.innerHTML = '<span>🗑</span> Delete Session';
+    }
+
+    return;
+  }
+
+  // Existing expand/collapse functionality
+  const head = e.target.closest('.s-head');
+  if (!head) return;
+
+  const el = head.parentElement;
+  const body = el.querySelector('.s-body');
+
+  if (!body.dataset.f) {
+    const s = (window._histSessions || [])[el.dataset.idx];
+
+    if (s) {
+      body.innerHTML = detail(s);
+      body.dataset.f = 1;
+    }
+  }
+
+  el.classList.toggle('open');
+});
   const head=e.target.closest('.s-head');if(!head)return
   const el=head.parentElement,body=el.querySelector('.s-body')
   if(!body.dataset.f){const s=(window._histSessions||[])[el.dataset.idx];if(s){body.innerHTML=detail(s);body.dataset.f=1}}
