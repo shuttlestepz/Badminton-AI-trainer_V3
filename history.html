@@ -377,11 +377,6 @@ $('history-sessions').addEventListener('click', async e => {
 
   el.classList.toggle('open');
 });
-  const head=e.target.closest('.s-head');if(!head)return
-  const el=head.parentElement,body=el.querySelector('.s-body')
-  if(!body.dataset.f){const s=(window._histSessions||[])[el.dataset.idx];if(s){body.innerHTML=detail(s);body.dataset.f=1}}
-  el.classList.toggle('open')
-})
 
 /* ── charts ── */
 function plot(c,vals){
