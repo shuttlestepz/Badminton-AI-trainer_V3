@@ -39,7 +39,7 @@ const FIREBASE_CONFIG = {
   measurementId     : 'G-Y0CJ1JVD45',
 }
 
-const CREATOR_EMAILS = ['techycoder1@gmail.com']
+const CREATOR_EMAILS = ['shuttlestepz@gmail.com']
 
 const app  = initializeApp(FIREBASE_CONFIG)
 const auth = getAuth(app)
@@ -212,6 +212,7 @@ export async function updateUserProfile(updates) {
   if (updates.weakness)    safe['profile.weakness']    = updates.weakness
   if (updates.yearsExp !== undefined) safe['profile.yearsExp'] = updates.yearsExp
   if (updates.dominantHand) safe['profile.dominantHand'] = updates.dominantHand
+  if (updates.bannerConfig) safe['profile.bannerConfig'] = updates.bannerConfig
 
   await updateDoc(doc(db, 'users', uid), safe)
 
