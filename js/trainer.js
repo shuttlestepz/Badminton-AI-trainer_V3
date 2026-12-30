@@ -747,6 +747,15 @@ function highlightZone(dir,cls) {
 // ── Round flow ────────────────────────────────────────────────
 let hitDetected=false
 
+// Stop support: delayed steps from a stopped session must never run
+let runId = 0            // changes on every start and stop
+let runLive = false      // between Start and Stop/end
+let sessionBegun = false // rounds have been set up
+function later(fn, ms) {
+  const id = runId
+  setTimeout(() => { if (id === runId) fn() }, ms)
+}
+
 function startRound() {
   if (session.round >= session.totalRounds) { endSession(); return }
 
@@ -819,21 +828,22 @@ function scoreRound(hit, responseMs=null) {
 
   session.round++; updateStats()
 
-  setTimeout(()=>{
+  later(()=>{
     allZonePills()
     dirText.textContent=session.round>=session.totalRounds?'DONE!':'CENTRE'
     dirText.className='dir-text'; tNum.textContent='—'; setRing(1)
     if (session.round>=session.totalRounds) {
-      setTimeout(endSession,800)
+      later(endSession,800)
     } else {
       scoringLocked = false
-      setTimeout(startRound,1200)
+      later(startRound,1200)
     }
   },900)
 }
 
 // ── Session ───────────────────────────────────────────────────
 function beginSession() {
+  sessionBegun = true
   import('./database.js').then(m => m.default.getCurrentUser())
   resetPauseState()
   session.totalRounds=parseInt(slRounds.value); session.timePerDir=parseInt(slTime.value)
@@ -851,16 +861,28 @@ function beginSession() {
   injectPauseOverlay()
   if (typeof checkOrientation === 'function') checkOrientation()
   startHydrationForSession()
-  const w=setInterval(()=>{ if(calibrated){ clearInterval(w); feedback.textContent='GO!'; setTimeout(startRound,600) } },300)
+  const id=runId
+  const w=setInterval(()=>{
+    if (id !== runId) { clearInterval(w); return }
+    if(calibrated){ clearInterval(w); feedback.textContent='GO!'; later(startRound,600) }
+  },300)
 }
 
 // ── ✅ SINGLE save point — only endSession() saves + awards XP ──
 function endSession() {
+  if (!runLive) return   // already stopped: never save twice
+  runLive = false
+  runId++
   session.active=false
   stopSafeTimer()
   poseRunning=false
   stopTMLoop()  // ← stop TM inference
   stopHydration()  // ← stop hydration reminders
+  // Release the webcam however the session ended
+  if (video.srcObject) {
+    video.srcObject.getTracks().forEach(t => t.stop())
+    video.srcObject = null
+  }
   if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null }
 
   const acc = session.totalRounds > 0 
@@ -1260,19 +1282,33 @@ document.getElementById('btn-start-session').addEventListener('click', async () 
   // Read footwork toggle
   tmEnabled = chkFootwork ? chkFootwork.checked : false
 
+  const myRun = ++runId
+  runLive = true
+  sessionBegun = false
+  const cancelled = () => {
+    if (myRun === runId) return false
+    if (!runLive && video.srcObject) video.srcObject.getTracks().forEach(t=>t.stop())
+    return true
+  }
+
   setupScreen.classList.remove('active')
   try { getAudio() } catch(e){}
   try {
     await startCamera()
+    if (cancelled()) return
     await loadModel()
+    if (cancelled()) return
 
     // Load TM model if enabled (non-blocking — failures are silent)
     if (tmEnabled) await loadTMModel()
+    if (cancelled()) return
 
     poseRunning = true
     detectPose()
-    setTimeout(beginSession, 500)
+    later(beginSession, 500)
   } catch(err) {
+    if (cancelled()) return
+    runLive = false
     modelStatus.textContent = 'Error: ' + (err.message || err)
     modelStatus.className = 'err'
     setupScreen.classList.add('active')
@@ -1286,6 +1322,14 @@ document.getElementById('btn-stop').addEventListener('click', () => {
   stopHydration()
   if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null }
   if (video.srcObject) video.srcObject.getTracks().forEach(t=>t.stop())
+  window.speechSynthesis.cancel()
+  if (!runLive) return
+  if (!sessionBegun) {   // stopped while loading: back to setup, nothing to score
+    runLive = false; runId++
+    session.active = false
+    setupScreen.classList.add('active')
+    return
+  }
   endSession()
 })
 
